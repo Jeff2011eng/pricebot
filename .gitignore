@@ -8,3 +8,4 @@ pricebot.egg-info/
 .pytest_cache/
 out/
 out-v2/
+reports/
