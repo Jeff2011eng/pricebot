@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>$keyword — 比价报告</title>
+<script>
+(function(){
+  var m = location.search.match(/[?&]theme=([^&]+)/);
+  if (m && m[1] === "dark") document.documentElement.dataset.theme = "dark";
+  window.addEventListener("message", function(e) {
+    if (e.data && e.data.type === "set-theme") {
+      document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    }
+  });
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+:root, [data-theme="light"] {
+  --bg: #f5f2ed;
+  --surface: #ffffff;
+  --text: #1a1a2e;
+  --muted: #8b8580;
+  --border: #e8e4de;
+  --primary: #1e3a5f;
+  --accent: #c0764c;
+  --tag-rec: #2b7a4b;
+  --tag-good: #b8863c;
+  --tag-avg: #8b8580;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+[data-theme="dark"] {
+  --bg: #1a1a20;
+  --surface: #22222a;
+  --text: #e4e4e7;
+  --muted: #8b8b95;
+  --border: #33333d;
+  --primary: #4a7db5;
+  --accent: #d4895e;
+  --tag-rec: #3c9a5e;
+  --tag-good: #d4a84b;
+  --tag-avg: #6b6b75;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.page { max-width: 1080px; margin: 0 auto; padding: 32px 20px; }
+
+/* header */
+.report-header {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.report-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.report-header .meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* charts grid */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.chart-card {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+  animation: fadeUp 0.5s ease both;
+}
+.chart-card:nth-child(1) { animation-delay: 0.05s; }
+.chart-card:nth-child(2) { animation-delay: 0.12s; }
+.chart-card:nth-child(3) { animation-delay: 0.2s; }
+.chart-card canvas { width: 100% !important; height: 280px !important; display: block; }
+.chart-wide { grid-column: 1 / -1; }
+.chart-wide canvas { height: 300px !important; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* filters */
+.filters-card {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.filters-card .filter-label { font-size: 13px; color: var(--muted); }
+.filters-card select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  min-width: 140px;
+}
+.filters-card select:focus { border-color: var(--accent); }
+.filters-card select { min-width: 140px; }
+.filters-card .checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.filters-card input[type="checkbox"] {
+  width: 16px; height: 16px;
+  accent-color: var(--accent);
+}
+
+/* table */
+.table-wrap {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #faf8f6;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+tbody td {
+  border-bottom: 1px solid #f0ece7;
+  padding: 11px 14px;
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #faf8f6; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+.pill-rec { background: #e6f4ea; color: var(--tag-rec); }
+.pill-good { background: #fef3e0; color: var(--tag-good); }
+.pill-avg { background: #f0eeeb; color: var(--tag-avg); }
+
+@media (max-width: 700px) {
+  .page { padding: 16px 12px; }
+  .charts { grid-template-columns: 1fr; gap: 14px; }
+  .chart-card canvas { height: 220px !important; }
+  .chart-wide canvas { height: 260px !important; }
+  .report-header h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="report-header">
+    <h1>$keyword</h1>
+    <p class="meta">生成时间：$generated_at</p>
+  </div>
+
+  <div class="charts">
+    <div class="chart-card"><canvas id="chart-dist"></canvas></div>
+    <div class="chart-card"><canvas id="chart-topn"></canvas></div>
+    <div class="chart-card chart-wide"><canvas id="chart-trend"></canvas></div>
+  </div>
+
+  <div class="filters-card">
+    <span class="filter-label">平台</span>
+    <select id="filter-platform">
+      <option value="all">全部</option>
+    </select>
+    <label class="checkbox-label"><input type="checkbox" id="filter-recommend" />只看推荐</label>
+    <span class="filter-label">排序</span>
+    <select id="sort-by">
+      <option value="price_asc">价格升序</option>
+      <option value="sales_desc">销量降序</option>
+      <option value="score_desc" selected>评分降序</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36%">商品名</th>
+          <th style="width:8%">平台</th>
+          <th style="width:10%">价格</th>
+          <th style="width:10%">销量</th>
+          <th style="width:10%">价值</th>
+          <th style="width:26%">链接</th>
+        </tr>
+      </thead>
+      <tbody>$table_rows</tbody>
+    </table>
+  </div>
+</div>
+
+<script type="application/json" id="data-pricebot">$data_pricebot_json</script>
+<script>
+const _CHART_COLORS = ["#1e3a5f","#2d6a4f","#b8863c","#9c5648","#5b4e77","#3a7d8c","#7a8a4e","#a8604a"];
+
+function _escapeHtml(s) {
+  return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+const $ = id => document.getElementById(id);
+const dataEl = $("data-pricebot");
+let payload = {};
+try { payload = JSON.parse(dataEl?.textContent||"{}"); } catch(e) {}
+const allProducts = Array.isArray(payload.products) ? payload.products : [];
+
+const platformSelect = $("filter-platform");
+const recommendOnly = $("filter-recommend");
+const sortBy = $("sort-by");
+const tbody = document.querySelector("table tbody");
+
+function _uniqPlatforms(items) {
+  const s = new Set();
+  for (const p of items) s.add(String(p?.platform??""));
+  return Array.from(s).filter(Boolean).sort();
+}
+
+function _initPlatformOptions() {
+  if (!platformSelect) return;
+  const plats = _uniqPlatforms(allProducts);
+  // keep the "全部" option, add platform-specific ones
+  const existing = plats.filter(v => !platformSelect.querySelector(`option[value="${_escapeHtml(v)}"]`));
+  existing.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p; opt.textContent = p;
+    platformSelect.appendChild(opt);
+  });
+  platformSelect.addEventListener("change", _update);
+}
+
+function _selectedPlatforms() {
+  if (!platformSelect) return [];
+  const v = platformSelect.value;
+  return v === "all" ? [] : [v];
+}
+
+function _applyFilters() {
+  const selected = _selectedPlatforms();
+  const selectedSet = selected.length ? new Set(selected) : null;
+  const onlyRec = Boolean(recommendOnly?.checked);
+  let items = allProducts.filter(p => {
+    const plat = String(p?.platform??"");
+    if (selectedSet && !selectedSet.has(plat)) return false;
+    if (onlyRec) {
+      const vt = String(p?.value_tag??"");
+      if (vt !== "推荐" && vt !== "性价比高") return false;
+    }
+    return true;
+  });
+  const mode = String(sortBy?.value||"");
+  items = items.slice();
+  if (mode==="price_asc") items.sort((a,b)=>Number(a?.price??Infinity)-Number(b?.price??Infinity));
+  if (mode==="sales_desc") items.sort((a,b)=>Number(b?.sales??-Infinity)-Number(a?.sales??-Infinity));
+  if (mode==="score_desc") items.sort((a,b)=>Number(b?.score??-Infinity)-Number(a?.score??-Infinity));
+  return items;
+}
+
+function _pillClass(tag) {
+  if (tag==="推荐") return "pill-rec";
+  if (tag==="性价比高") return "pill-good";
+  return "pill-avg";
+}
+
+function _renderTable(items) {
+  if (!tbody) return;
+  tbody.innerHTML = items.map(p => {
+    const title = _escapeHtml(p?.title??"");
+    const platform = _escapeHtml(p?.platform??"");
+    const price = _escapeHtml(p?.price??"");
+    const sales = _escapeHtml(p?.sales??"");
+    const vt = String(p?.value_tag??"");
+    const tagCell = vt ? `<span class="pill ${_pillClass(vt)}">${_escapeHtml(vt)}</span>` : "";
+    const url = String(p?.url??"");
+    const urlCell = url ? `<a href="${_escapeHtml(url)}" target="_blank">${_escapeHtml(url)}</a>` : "";
+    return `<tr><td>${title}</td><td>${platform}</td><td class="num">${price}</td><td class="num">${sales}</td><td>${tagCell}</td><td style="font-size:12px">${urlCell}</td></tr>`;
+  }).join("");
+}
+
+// ====== Chart 1: 哪个平台更便宜？ ======
+function _updateChartDist(items) {
+  const canvas = $("chart-dist");
+  if (!canvas) return;
+  const byPlat = new Map();
+  for (const p of items) {
+    const plat = String(p?.platform??""), pr = Number(p?.price??NaN);
+    if (!plat || !Number.isFinite(pr)) continue;
+    if (!byPlat.has(plat)) byPlat.set(plat, []);
+    byPlat.get(plat).push(pr);
+  }
+  const plats = Array.from(byPlat.keys()).sort();
+  if (!plats.length) return;
+  const mins=[], avgs=[], maxs=[], counts=[];
+  for (const pl of plats) {
+    const prices = byPlat.get(pl);
+    mins.push(Math.min(...prices));
+    avgs.push(+(prices.reduce((a,b)=>a+b,0)/prices.length).toFixed(2));
+    maxs.push(Math.max(...prices));
+    counts.push(prices.length);
+  }
+  const ctx = canvas.getContext("2d");
+  if (window._cd) window._cd.destroy();
+  try {
+    window._cd = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: plats,
+        datasets: [
+          { label: "最低价", data: mins, backgroundColor: "#d4e0ed", borderRadius: 3 },
+          { label: "平均价", data: avgs, backgroundColor: "#1e3a5f", borderRadius: 3 },
+          { label: "最高价", data: maxs, backgroundColor: "#0f1f33", borderRadius: 3 },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: "哪个平台更便宜？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 6 } },
+          subtitle: { display: true, text: plats.map((p,i)=>p+" ("+counts[i]+"件)").join(" · "), color: "#8b8580", font: { size: 11 }, padding: { bottom: 10 } },
+          legend: { position: "bottom", labels: { boxWidth: 12, padding: 12, font: { size: 11 }, color: "#555" } },
+          tooltip: {
+            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
+            callbacks: { label: ctx => ctx.dataset.label + ": ¥" + ctx.parsed.y.toFixed(2) }
+          }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: { title: { display: true, text: "价格 (¥)", font: { size: 11 } }, beginAtZero: false, grid: { color: "#f0ece7" } }
+        }
+      }
+    });
+  } catch(e) { console.warn(e); }
+}
+
+// ====== Chart 2: 最便宜的是哪个商品？ ======
+function _updateChartTopN(items) {
+  const canvas = $("chart-topn");
+  if (!canvas) return;
+  const ranked = items.filter(p=>Number.isFinite(Number(p?.price??NaN))).slice()
+    .sort((a,b)=>Number(a?.price??Infinity)-Number(b?.price??Infinity)).slice(0,15);
+  if (!ranked.length) return;
+  const labels = ranked.map((p,i) => {
+    const title = String(p?.title??"").slice(0,20);
+    const tag = String(p?.value_tag??"");
+    return title + (tag ? " ["+tag+"]" : "");
+  });
+  const prices = ranked.map(p => Number(p?.price??0));
+  const colors = ranked.map(p => {
+    const all = _uniqPlatforms(allProducts);
+    const idx = Math.max(0, all.indexOf(String(p?.platform??"")));
+    return _CHART_COLORS[idx % _CHART_COLORS.length];
+  });
+  const ctx = canvas.getContext("2d");
+  if (window._ct) window._ct.destroy();
+  try {
+    window._ct = new Chart(ctx, {
+      type: "bar",
+      data: { labels, datasets: [{ data: prices, backgroundColor: colors.map(c=>c+"dd"), borderColor: colors, borderWidth: 1 }] },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: "最便宜的是哪个商品？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
+            callbacks: { label: ctx => "¥" + ctx.parsed.x.toFixed(2) }
+          }
+        },
+        scales: {
+          x: { title: { display: true, text: "价格 (¥)", font: { size: 11 } }, beginAtZero: true, grid: { color: "#f0ece7" } },
+          y: { ticks: { font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    });
+  } catch(e) { console.warn(e); }
+}
+
+// ====== Chart 3: 价格集中在什么范围？ ======
+function _updateChartTrend(items) {
+  const canvas = $("chart-trend");
+  if (!canvas) return;
+  const prices = items.map(p=>Number(p?.price??NaN)).filter(v=>Number.isFinite(v));
+  if (!prices.length) return;
+  const minP = Math.min(...prices), maxP = Math.max(...prices), range = maxP - minP;
+  const ctx = canvas.getContext("2d");
+  if (window._c3) window._c3.destroy();
+
+  if (range === 0) {
+    try {
+      window._c3 = new Chart(ctx, {
+        type: "bar",
+        data: { labels: ["价格"], datasets: [{ data: [prices.length], backgroundColor: "#1e3a5f", borderRadius: 3 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { title: { display: true, text: "价格集中在什么范围？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, title: { display: true, text: "商品数量", font: { size: 11 } }, ticks: { precision: 0 }, grid: { color: "#f0ece7" } }
+          }
+        }
+      });
+    } catch(e) { console.warn(e); }
+    return;
+  }
+
+  // use nice round-number bins
+  const _niceStep = r => { const s=r/10, m=Math.pow(10,Math.floor(Math.log10(s||1))), n=s/m; return n<=1?m:n<=2?2*m:n<=5?5*m:10*m; };
+  const step = Math.max(1, _niceStep(range));
+  const lo = Math.floor(minP / step) * step;
+  const hi = Math.ceil(maxP / step) * step;
+  const binCount = Math.max(3, Math.round((hi - lo) / step));
+  const bins = Array(binCount).fill(0);
+  const binLabels = [], binRanges = [];
+  for (let i = 0; i < binCount; i++) {
+    const bLo = lo + i * step;
+    const bHi = bLo + step;
+    binLabels.push("¥" + bLo.toFixed(0) + "~" + bHi.toFixed(0));
+    binRanges.push({ lo: bLo, hi: bHi });
+  }
+  for (const v of prices) {
+    bins[Math.min(binCount-1, Math.floor((v - lo) / step))]++;
+  }
+  try {
+    window._c3 = new Chart(ctx, {
+      type: "bar",
+      data: { labels: binLabels, datasets: [{ data: bins, backgroundColor: "#1e3a5f", borderRadius: 3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: "价格集中在什么范围？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
+            callbacks: {
+              label: ctx => ctx.parsed.y + " 件商品",
+              title: items => {
+                const i = items[0].dataIndex;
+                const r = binRanges[i];
+                return "¥" + r.lo.toFixed(0) + " ~ ¥" + r.hi.toFixed(0);
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 30 } },
+          y: { beginAtZero: true, title: { display: true, text: "商品数量", font: { size: 11 } }, ticks: { precision: 0 }, grid: { color: "#f0ece7" } }
+        }
+      }
+    });
+  } catch(e) { console.warn(e); }
+}
+
+function _updateAll(filtered) { _updateChartDist(filtered); _updateChartTopN(filtered); _updateChartTrend(filtered); }
+window.pricebotOnFilterChange = _updateAll;
+
+function _update() {
+  const filtered = _applyFilters();
+  _renderTable(filtered);
+  _updateAll(filtered);
+}
+
+_initPlatformOptions();
+if (recommendOnly) recommendOnly.addEventListener("change", _update);
+if (sortBy) sortBy.addEventListener("change", _update);
+_update();
+</script>
+</body>
+</html>

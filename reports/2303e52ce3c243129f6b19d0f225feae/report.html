@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>儿童手表 — 比价报告</title>
+<script>
+(function(){
+  var m = location.search.match(/[?&]theme=([^&]+)/);
+  if (m && m[1] === "dark") document.documentElement.dataset.theme = "dark";
+  window.addEventListener("message", function(e) {
+    if (e.data && e.data.type === "set-theme") {
+      document.documentElement.dataset.theme = e.data.theme === "dark" ? "dark" : "light";
+    }
+  });
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+:root, [data-theme="light"] {
+  --bg: #f5f2ed;
+  --surface: #ffffff;
+  --text: #1a1a2e;
+  --muted: #8b8580;
+  --border: #e8e4de;
+  --primary: #1e3a5f;
+  --accent: #c0764c;
+  --tag-rec: #2b7a4b;
+  --tag-good: #b8863c;
+  --tag-avg: #8b8580;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+[data-theme="dark"] {
+  --bg: #1a1a20;
+  --surface: #22222a;
+  --text: #e4e4e7;
+  --muted: #8b8b95;
+  --border: #33333d;
+  --primary: #4a7db5;
+  --accent: #d4895e;
+  --tag-rec: #3c9a5e;
+  --tag-good: #d4a84b;
+  --tag-avg: #6b6b75;
+  --shadow: 0 2px 12px rgba(0,0,0,0.3);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+body {
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.page { max-width: 1080px; margin: 0 auto; padding: 32px 20px; }
+
+/* header */
+.report-header {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.report-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+.report-header .meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* charts grid */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.chart-card {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 20px;
+  animation: fadeUp 0.5s ease both;
+}
+.chart-card:nth-child(1) { animation-delay: 0.05s; }
+.chart-card:nth-child(2) { animation-delay: 0.12s; }
+.chart-card:nth-child(3) { animation-delay: 0.2s; }
+.chart-card canvas { width: 100% !important; height: 280px !important; display: block; }
+.chart-wide { grid-column: 1 / -1; }
+.chart-wide canvas { height: 300px !important; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* filters */
+.filters-card {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.filters-card .filter-label { font-size: 13px; color: var(--muted); }
+.filters-card select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  min-width: 140px;
+}
+.filters-card select:focus { border-color: var(--accent); }
+.filters-card select { min-width: 140px; }
+.filters-card .checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+.filters-card input[type="checkbox"] {
+  width: 16px; height: 16px;
+  accent-color: var(--accent);
+}
+
+/* table */
+.table-wrap {
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #faf8f6;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 14px;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+tbody td {
+  border-bottom: 1px solid #f0ece7;
+  padding: 11px 14px;
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #faf8f6; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+.pill-rec { background: #e6f4ea; color: var(--tag-rec); }
+.pill-good { background: #fef3e0; color: var(--tag-good); }
+.pill-avg { background: #f0eeeb; color: var(--tag-avg); }
+
+@media (max-width: 700px) {
+  .page { padding: 16px 12px; }
+  .charts { grid-template-columns: 1fr; gap: 14px; }
+  .chart-card canvas { height: 220px !important; }
+  .chart-wide canvas { height: 260px !important; }
+  .report-header h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="report-header">
+    <h1>儿童手表</h1>
+    <p class="meta">生成时间：2026-06-04T22:45:37+08:00</p>
+  </div>
+
+  <div class="charts">
+    <div class="chart-card"><canvas id="chart-dist"></canvas></div>
+    <div class="chart-card"><canvas id="chart-topn"></canvas></div>
+    <div class="chart-card chart-wide"><canvas id="chart-trend"></canvas></div>
+  </div>
+
+  <div class="filters-card">
+    <span class="filter-label">平台</span>
+    <select id="filter-platform">
+      <option value="all">全部</option>
+    </select>
+    <label class="checkbox-label"><input type="checkbox" id="filter-recommend" />只看推荐</label>
+    <span class="filter-label">排序</span>
+    <select id="sort-by">
+      <option value="price_asc">价格升序</option>
+      <option value="sales_desc">销量降序</option>
+      <option value="score_desc" selected>评分降序</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36%">商品名</th>
+          <th style="width:8%">平台</th>
+          <th style="width:10%">价格</th>
+          <th style="width:10%">销量</th>
+          <th style="width:10%">价值</th>
+          <th style="width:26%">链接</th>
+        </tr>
+      </thead>
+      <tbody><tr><td>【重磅新品】听力熊Mooni M1AI对话智能体通话定位AI智能玩具礼物儿童ai智能对话陪伴儿童电话手表学习机</td><td>taobao</td><td class="num">515.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=985410155955" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=985410155955</a></td></tr>
+<tr><td>迪士尼手表女款学生初中高中学生高颜值儿童女孩电子生日毕业礼物</td><td>taobao</td><td class="num">248.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=674428060164" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=674428060164</a></td></tr>
+<tr><td>迪士尼考试专用手表男款学生初中高中静音2026新款儿童男孩青少年</td><td>taobao</td><td class="num">198.00</td><td class="num">8</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1034647328134" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1034647328134</a></td></tr>
+<tr><td>HAUWEI手机适用5G全网通儿童智能电话手表官方正品多功能可插卡定位防水青少年旗舰店初高中小学生男女孩专用</td><td>taobao</td><td class="num">448.00</td><td class="num">2</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1053407088757" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1053407088757</a></td></tr>
+<tr><td>夜光防摔儿童手表男孩中学生潮流多功能青少年男童防水小学生女孩</td><td>taobao</td><td class="num">73.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=812134422771" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=812134422771</a></td></tr>
+<tr><td>迪士尼考试专用手表女款初中高中学生公务员静音防水机械指针儿童</td><td>taobao</td><td class="num">163.00</td><td class="num">100</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=992852588468" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=992852588468</a></td></tr>
+<tr><td>Hellokitty生日礼物ZGO三丽鸥手表学生儿童电子表 初高中女款女孩</td><td>taobao</td><td class="num">140.00</td><td class="num">43</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=879237409093" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=879237409093</a></td></tr>
+<tr><td>【618爆款】小天才 Z12 儿童智能手表 2026 旗舰款高清视频通话全网通楼层定位健康监测防水男女学生电话手表</td><td>taobao</td><td class="num">2699.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=916110286508" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=916110286508</a></td></tr>
+<tr><td>【免插卡 0月租】华硕adol智能儿童电话手表不插卡小学生初中男孩女孩语音视频通话精准定位超长续航防水A5</td><td>taobao</td><td class="num">219.00</td><td class="num">300</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=995341816847" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=995341816847</a></td></tr>
+<tr><td>小霸王儿童电话手表新款A91智能定位中小学生专用男生女孩插卡防水官方旗舰店正品只能接打电话礼物政府补贴</td><td>taobao</td><td class="num">309.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1050081732009" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1050081732009</a></td></tr>
+<tr><td>迪士尼手表男款学生初中高中学生青少年男孩机械运动儿童电子男生</td><td>taobao</td><td class="num">178.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=997432493286" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=997432493286</a></td></tr>
+<tr><td>儿童手表男生初中小学生青少年考试专用中考机械只看时间6到12岁</td><td>taobao</td><td class="num">83.00</td><td class="num">100</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=869859318622" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=869859318622</a></td></tr>
+<tr><td>【国家补贴立省15%】多省可用，先到先得领完即止！</td><td>taobao</td><td class="num">409.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1004142303583" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1004142303583</a></td></tr>
+<tr><td>正品儿童电话手表男童女孩小学生视频通话官方智能定位防水3-12岁</td><td>taobao</td><td class="num">113.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=996388565965" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=996388565965</a></td></tr>
+<tr><td>法国Drame手表2025新款女款初中高中学生简约高颜值儿童石英表</td><td>taobao</td><td class="num">305.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=834351685663" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=834351685663</a></td></tr>
+<tr><td>玉桂狗联名手表女款儿童小学生三丽鸥KT凯蒂猫女孩夜光女童库洛米</td><td>taobao</td><td class="num">99.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=688137022780" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=688137022780</a></td></tr>
+<tr><td>【95%家长的选择】5G全网通儿童电话手表青少年学生初中生高中生视频通话WIFI无游戏只能接打男女孩防水定位</td><td>taobao</td><td class="num">79.00</td><td class="num">8000</td><td><span class="pill pill-rec">推荐</span></td><td><a href="https://item.taobao.com/item.htm?id=731921259596" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=731921259596</a></td></tr>
+<tr><td>【官方正品】2026新款儿童电话手表5G全网通只接打视频通话无游戏定位防水智能手表初中生小学生男童女孩礼物</td><td>taobao</td><td class="num">79.00</td><td class="num">900</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=995905284459" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=995905284459</a></td></tr>
+<tr><td>【免插卡 0月租】华硕adol智能儿童手表不插卡语音视频通话主动扫码精准定位超长续航防水中小学生男孩女孩A8</td><td>taobao</td><td class="num">299.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=994248301313" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=994248301313</a></td></tr>
+<tr><td>【赠错题打印机*1台】Z9A小天才电话手表全网NFC精准楼层</td><td>taobao</td><td class="num">1399.00</td><td class="num">2000</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=881915361750" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=881915361750</a></td></tr>
+<tr><td>正品米兔儿童电话手表S11max智能插卡定位小学生初高中青少年专用</td><td>taobao</td><td class="num">398.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1026702146137" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1026702146137</a></td></tr>
+<tr><td>正港ZGO-线条小猫电子手表女款学生初高中看时间儿童女孩生日礼物</td><td>taobao</td><td class="num">129.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1000986215615" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1000986215615</a></td></tr>
+<tr><td>【90%家长选择】学生电话手表初中高中生青少年专用无游戏儿童定位可插卡通话中学生电话手表</td><td>taobao</td><td class="num">378.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1052686810754" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1052686810754</a></td></tr>
+<tr><td>手表女学生初高中女生女款初中生儿童女孩小学生只看时间考试专用</td><td>taobao</td><td class="num">169.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1043938187947" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1043938187947</a></td></tr>
+<tr><td>正港ZGO-玉桂狗初中高中手表女款小学生儿童只看时间静音考试指针</td><td>taobao</td><td class="num">69.90</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=940550283187" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=940550283187</a></td></tr>
+<tr><td>爆款学霸标配高颜值手表功能全齐安全防水儿童电话手表只接打手机</td><td>taobao</td><td class="num">219.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1012699315715" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1012699315715</a></td></tr>
+<tr><td>迪士尼儿童手表女孩只看时间2026新款6到12岁小学生女生六一礼物</td><td>taobao</td><td class="num">139.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=977771571239" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=977771571239</a></td></tr>
+<tr><td>手表女款2026新款初中学生初高中考试专用儿童女孩只看时间石英表</td><td>taobao</td><td class="num">48.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=980638598078" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=980638598078</a></td></tr>
+<tr><td>手表男女学生初高中2026年新款高颜值ins学院风简约防水儿童女孩</td><td>taobao</td><td class="num">48.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=887970916783" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=887970916783</a></td></tr>
+<tr><td>儿童玩具手表女孩冰雪奇缘艾莎发光卡通爱莎公主童3岁六一节礼物</td><td>taobao</td><td class="num">28.80</td><td class="num">2000</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://item.taobao.com/item.htm?id=975701828130" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=975701828130</a></td></tr>
+<tr><td>儿童手表女孩小学生初中女款运动防水2026新款可爱高颜值电子手环</td><td>taobao</td><td class="num">25.90</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=993177964604" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=993177964604</a></td></tr>
+<tr><td>官方正品Z8电信5G儿童电话手表Z6全网通4G智能小学生男女定位防水</td><td>taobao</td><td class="num">45.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=682111134396" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=682111134396</a></td></tr>
+<tr><td>HelloKitty三丽鸥儿童手表女孩只看时间3岁4幼儿园5小学生6电子8</td><td>taobao</td><td class="num">89.90</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1003046246206" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1003046246206</a></td></tr>
+<tr><td>官方正品儿童电话手表无游戏可插卡智能5G全网通定位防水运动大屏只能接打看时间WIFI男女孩小学生初中生专用</td><td>taobao</td><td class="num">168.00</td><td class="num">100</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=992684015415" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=992684015415</a></td></tr>
+<tr><td>【官方正品】适用华为手机5G全网通儿童智能电话手表防水定位多功能男款女孩学生初高中生专用可插卡视频通话</td><td>taobao</td><td class="num">6.00</td><td class="num">12</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1048114059839" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1048114059839</a></td></tr>
+<tr><td>初高中女生学生用手表女款初中生高颜值2026新款防水儿童电子表</td><td>taobao</td><td class="num">74.90</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1005795827347" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1005795827347</a></td></tr>
+<tr><td>正品儿童电话手表视频通话智能定位防水男童女孩小学生3-12岁专用</td><td>taobao</td><td class="num">113.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1052667778283" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1052667778283</a></td></tr>
+<tr><td>手表女生学生初高中只看时间小方表儿童初中生防水闹钟电子表女孩</td><td>taobao</td><td class="num">81.90</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1047840656072" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1047840656072</a></td></tr>
+<tr><td>高考手表女款2026新款初高中考学生考试专用儿童女孩防水静音机械</td><td>taobao</td><td class="num">88.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1010311786146" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1010311786146</a></td></tr>
+<tr><td>手表女款学生初中生只看时间初高中高颜值女生防水电子表儿童女孩</td><td>taobao</td><td class="num">80.90</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=975685044776" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=975685044776</a></td></tr>
+<tr><td>官方正品双摄翻盖旋转学生儿童智能电话手表5G全网通新款可插卡打视频防水拍照定位小学生初高中男女生孩子</td><td>taobao</td><td class="num">98.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1002790649117" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1002790649117</a></td></tr>
+<tr><td>儿童电话手表【官方正品】5G全网通智能Z9双摄视频通话Z10多功能可插卡防水GPS定位初高中小学生男女孩专用</td><td>taobao</td><td class="num">19.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=986291163043" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=986291163043</a></td></tr>
+<tr><td>【特价清仓】儿童电话手表官方旗舰店正品小学生初高中定位专用好看智能全网通可插卡上网女孩男生防水多功能</td><td>taobao</td><td class="num">88.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=769547499500" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=769547499500</a></td></tr>
+<tr><td>女孩手表儿童小学生初中只看时间ins防水学生闹钟电子表女童女款</td><td>taobao</td><td class="num">17.80</td><td class="num">2000</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://item.taobao.com/item.htm?id=713191328197" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=713191328197</a></td></tr>
+<tr><td>【官方正品】2026旗舰新款5G全网通智能儿童电话手表Z9双摄多功能防水定位初高中小学生男女孩Z8长续航恒奎</td><td>taobao</td><td class="num">312.00</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1020047997936" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1020047997936</a></td></tr>
+<tr><td>迪士尼手表男款学生初中专用只看时间防水运动电子表儿童男生男童</td><td>taobao</td><td class="num">179.90</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=916755759599" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=916755759599</a></td></tr>
+<tr><td>【真匠5G智能】儿童电话手表高清摄像支持语音通话赠钢化膜</td><td>taobao</td><td class="num">253.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=752706819974" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=752706819974</a></td></tr>
+<tr><td>正品米兔儿童电话手表S11智能可插卡小学生初中青少年专用旗舰店</td><td>taobao</td><td class="num">388.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=996291115470" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=996291115470</a></td></tr>
+<tr><td>学院风手表女款学生初高中生可爱小众高颜值运动儿童男生电子表</td><td>taobao</td><td class="num">9.32</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=705165105243" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=705165105243</a></td></tr>
+<tr><td>【新品上市】荣耀亲选 WhizKid儿童手表3i精准定位长续航高清视频4G通话防水小学生初中生电话手表</td><td>taobao</td><td class="num">392.56</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1044776490900" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1044776490900</a></td></tr>
+<tr><td>【90%家长选择】学生电话手表初中高中生青少年专用无游戏儿童定位可插卡通话中学生电话手表</td><td>taobao</td><td class="num">270.22</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=836820951606" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=836820951606</a></td></tr>
+<tr><td>手表学生男款初中生考试只看时间机械指针男童电子表儿童表青少年</td><td>taobao</td><td class="num">34.09</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1047488136773" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1047488136773</a></td></tr>
+<tr><td>奥特手表儿童版3岁曼小孩幼儿园宝宝2026新款男孩6赛罗卡通玩具表</td><td>taobao</td><td class="num">13.00</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=831593754691" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=831593754691</a></td></tr>
+<tr><td>【免插卡 0月租】华硕adol智能儿童电话手表不插卡小学生初中男孩女孩语音视频通话精准定位超长续航防水A5</td><td>taobao</td><td class="num">266.60</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=1039746119051" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=1039746119051</a></td></tr>
+<tr><td>儿童相机可拍照数码照相机高清玩具可打印男孩女孩生日礼物小相机</td><td>taobao</td><td class="num">57.89</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=810634662269" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=810634662269</a></td></tr>
+<tr><td>超级马里奥怀旧款老式小学生儿童玛丽掌上双人游戏机玩具六一礼物</td><td>taobao</td><td class="num">24.34</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=974812416002" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=974812416002</a></td></tr>
+<tr><td>儿童对讲器机亲子无线传呼机一对户外玩具小孩六一节女孩2026新款</td><td>taobao</td><td class="num">27.70</td><td class="num">0</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=927149319208" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=927149319208</a></td></tr>
+<tr><td>【国补立减15%】小天才电话手表Q3A官方正品儿童手表电话智能防水中小学生男女孩定位历史轨迹q3a</td><td>taobao</td><td class="num">617.57</td><td class="num"></td><td><span class="pill pill-avg">一般</span></td><td><a href="https://item.taobao.com/item.htm?id=595974095588" target="_blank" rel="noopener noreferrer">https://item.taobao.com/item.htm?id=595974095588</a></td></tr>
+<tr><td>洛米儿童手表发光玩具女孩三丽游戏机幼儿园鸥通电子小朋友岁</td><td>1688</td><td class="num">3.88</td><td class="num">2331</td><td><span class="pill pill-rec">推荐</span></td><td><a href="https://detail.1688.com/offer/971242394687.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/971242394687.html</a></td></tr>
+<tr><td>爱心奇妙萌可手表女孩变形玩具发光小孩宝宝男生六一儿童节礼物61</td><td>1688</td><td class="num">18.00</td><td class="num">29</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/1033220263408.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1033220263408.html</a></td></tr>
+<tr><td>星黛露布丁狗卡通投影手表儿童版发光男孩玩具电子手表礼物幼儿园</td><td>1688</td><td class="num">4.90</td><td class="num">1923</td><td><span class="pill pill-rec">推荐</span></td><td><a href="https://detail.1688.com/offer/774346617264.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/774346617264.html</a></td></tr>
+<tr><td>迪迦卡通手表男孩女孩闪光版银河战士抖音同款生日礼物2024新款</td><td>1688</td><td class="num">4.09</td><td class="num">4178</td><td><span class="pill pill-rec">推荐</span></td><td><a href="https://detail.1688.com/offer/745522564125.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/745522564125.html</a></td></tr>
+<tr><td>外贸新品卡通图案 手表电子运动手表创意时尚儿童手表 直销批发</td><td>1688</td><td class="num">2.80</td><td class="num">1701</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/808344816688.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/808344816688.html</a></td></tr>
+<tr><td>外贸儿童手表学生二代手环电子墨镜led手表厂家时尚抖音 手表</td><td>1688</td><td class="num">1.24</td><td class="num">306</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/613548637625.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/613548637625.html</a></td></tr>
+<tr><td>新款现货批发代发硅胶卡通公仔指针式石英夜光发光盒装儿童手表</td><td>1688</td><td class="num">6.50</td><td class="num">926</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/905806973796.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/905806973796.html</a></td></tr>
+<tr><td>新款外贸跨境三丽鸥儿童手表可爱高质量石英果冻硅胶腕表卡通手表</td><td>1688</td><td class="num">5.00</td><td class="num">293</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/748454519468.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/748454519468.html</a></td></tr>
+<tr><td>儿童Q版变形侠 玩具手表男孩幼儿园女孩小孩小学生礼物奖品批礼品</td><td>1688</td><td class="num">11.25</td><td class="num">19</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/795279552247.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/795279552247.html</a></td></tr>
+<tr><td>跨境儿童手表女孩男孩中小学生数字指针钢带电子石英手表表</td><td>1688</td><td class="num">10.00</td><td class="num">285</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/599429933823.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/599429933823.html</a></td></tr>
+<tr><td>灵动正版奥特曼手表Q变机甲变形儿童男孩女孩发光电子手表玩具</td><td>1688</td><td class="num">16.90</td><td class="num">136</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/723364414230.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/723364414230.html</a></td></tr>
+<tr><td>ins风多巴胺方块拉绳串珠学生手表儿童初中高中女生清新小众设计</td><td>1688</td><td class="num">4.80</td><td class="num">341</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/1037383978264.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1037383978264.html</a></td></tr>
+<tr><td>儿童手表女孩方形小众设计小学生初高中生女童只看时间静音考试表</td><td>1688</td><td class="num">6.00</td><td class="num">29</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/794653748633.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/794653748633.html</a></td></tr>
+<tr><td>绿水鬼儿童手表玩具节日礼物女孩男生幼儿可爱石英表拍拍表礼品</td><td>1688</td><td class="num">3.70</td><td class="num">270</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/1039485608456.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1039485608456.html</a></td></tr>
+<tr><td>【官方正品】天才儿童电话手表5G全网通旋转智能儿童手表可插卡</td><td>1688</td><td class="num">103.96</td><td class="num">44</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/1012389455788.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1012389455788.html</a></td></tr>
+<tr><td>玫瑰金镶钻皮带儿童手表学生女孩女童考试手表三丽石英表跨境批发</td><td>1688</td><td class="num">6.50</td><td class="num">82</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/760173360074.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/760173360074.html</a></td></tr>
+<tr><td>现货卡通公仔儿童电子手表M3白灯防水动漫超人手环表LED触屏幼儿</td><td>1688</td><td class="num">1.43</td><td class="num">15513</td><td><span class="pill pill-rec">推荐</span></td><td><a href="https://detail.1688.com/offer/643243190077.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/643243190077.html</a></td></tr>
+<tr><td>可爱卡通三丽鸥手表儿童装饰手表男女童手表小男孩女童孩生日礼物</td><td>1688</td><td class="num">5.90</td><td class="num">69</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/760587944647.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/760587944647.html</a></td></tr>
+<tr><td>新款卡通儿童手表果冻小学生手表石英表男孩女孩儿童节礼物现货</td><td>1688</td><td class="num">3.30</td><td class="num">473</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/912937139139.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/912937139139.html</a></td></tr>
+<tr><td>新款音乐灯光儿童卡通翻盖电子手表男女孩益智玩具幼儿园生日礼物</td><td>1688</td><td class="num">6.00</td><td class="num">303</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/1038279611340.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1038279611340.html</a></td></tr>
+<tr><td>手表初高中生手表女款简约高中个性夜光运动儿童小清新高考专用表</td><td>1688</td><td class="num">8.80</td><td class="num">100</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/739337393559.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/739337393559.html</a></td></tr>
+<tr><td>跨境爆款儿童皮带卡通手表小学生男女孩动漫可爱电子腕表</td><td>1688</td><td class="num">9.00</td><td class="num">119</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/665924965506.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/665924965506.html</a></td></tr>
+<tr><td>儿童手表防水防摔女孩中小学生韩版可爱少女指针式卡通石英表</td><td>1688</td><td class="num">1.20</td><td class="num">326</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/693204295604.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/693204295604.html</a></td></tr>
+<tr><td>手表批发 大字大表盘老人儿童男士怀表 挂表 钥匙扣怀表 护士表</td><td>1688</td><td class="num">5.62</td><td class="num">1105</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/583826237984.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/583826237984.html</a></td></tr>
+<tr><td>儿童新款3D卡通硅胶表带高级感手表小学生女童男童书儿童手表石英</td><td>1688</td><td class="num">3.70</td><td class="num">237</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/910973251976.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/910973251976.html</a></td></tr>
+<tr><td>新款学生手表女初中生韩版简约i小清新数字夜光防水石英腕表批发</td><td>1688</td><td class="num">15.00</td><td class="num">449</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/953675416475.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/953675416475.html</a></td></tr>
+<tr><td>多功能电子手表男独角兽初中学生女表男孩女孩运动闹钟表户外夜光</td><td>1688</td><td class="num">3.79</td><td class="num">1075</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/666830396033.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/666830396033.html</a></td></tr>
+<tr><td>跨境儿童卡通电子表眼镜钱包手表套装幼儿园小朋友礼物奖品玩具表</td><td>1688</td><td class="num">4.30</td><td class="num">240</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/693708261259.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/693708261259.html</a></td></tr>
+<tr><td>新款小众卡通手表批发可爱女士ins学生米老鼠考试小清新儿童手表</td><td>1688</td><td class="num">4.60</td><td class="num">469</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/907303950730.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/907303950730.html</a></td></tr>
+<tr><td>卡通动物儿童手表新款发光闪灯学生校园男女孩可爱礼品石英手表</td><td>1688</td><td class="num">4.68</td><td class="num">1160</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/1033260550431.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1033260550431.html</a></td></tr>
+<tr><td>外贸卡通漫威手表儿童男孩中小学生蜘蛛俠防水石英表跨境热销</td><td>1688</td><td class="num">11.00</td><td class="num">21</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/844028388390.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/844028388390.html</a></td></tr>
+<tr><td>新款三丽鸥儿童手表可爱高质量肤感硅胶腕表中学生手表方形跨境</td><td>1688</td><td class="num">5.20</td><td class="num">22</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/1031342150264.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1031342150264.html</a></td></tr>
+<tr><td>中考考试学霸手表男孩高初中小学生高考简约指针式静音石英表女孩</td><td>1688</td><td class="num">9.90</td><td class="num">639</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/644636952569.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/644636952569.html</a></td></tr>
+<tr><td>A08702儿童 石英手表多种卡通动漫小动物 拍拍表 幼儿园宝宝 玩幼</td><td>1688</td><td class="num">4.27</td><td class="num">273</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/672242875813.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/672242875813.html</a></td></tr>
+<tr><td>现货批售旋转发光音乐手表 抖音同款网红手表 儿童卡通玩具手表</td><td>1688</td><td class="num">4.80</td><td class="num">287</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/842145348106.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/842145348106.html</a></td></tr>
+<tr><td>新款小猫咪元素可爱学生手表儿童女孩初中生个性上课看时间校园用</td><td>1688</td><td class="num">9.90</td><td class="num">33</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/1008117109013.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1008117109013.html</a></td></tr>
+<tr><td>Y新款儿童卡通翻盖玩具手表 24投影手表SAN丽鸥系列六一儿童节礼</td><td>1688</td><td class="num">5.61</td><td class="num">262</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/934574909812.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/934574909812.html</a></td></tr>
+<tr><td>跨境少年骇客BEN10男孩地球保卫者儿童变身器投影声音手表玩具</td><td>1688</td><td class="num">7.00</td><td class="num">115</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/778687846119.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/778687846119.html</a></td></tr>
+<tr><td>儿童手表抖音爆款哪吒可伸缩玩具小孩卡通礼物魔童小学生玩具礼物</td><td>1688</td><td class="num">2.90</td><td class="num">466</td><td><span class="pill pill-good">性价比高</span></td><td><a href="https://detail.1688.com/offer/1055293776385.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/1055293776385.html</a></td></tr>
+<tr><td>儿童硅胶2023年手表石英表艾莎公主女童塑料电子卡通发光表批发</td><td>1688</td><td class="num">4.60</td><td class="num">166</td><td><span class="pill pill-avg">一般</span></td><td><a href="https://detail.1688.com/offer/734677397114.html" target="_blank" rel="noopener noreferrer">https://detail.1688.com/offer/734677397114.html</a></td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script type="application/json" id="data-pricebot">{"products": [{"title": "【重磅新品】听力熊Mooni M1AI对话智能体通话定位AI智能玩具礼物儿童ai智能对话陪伴儿童电话手表学习机", "platform": "taobao", "price": 515.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=985410155955"}, {"title": "迪士尼手表女款学生初中高中学生高颜值儿童女孩电子生日毕业礼物", "platform": "taobao", "price": 248.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=674428060164"}, {"title": "迪士尼考试专用手表男款学生初中高中静音2026新款儿童男孩青少年", "platform": "taobao", "price": 198.0, "sales": 8, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1034647328134"}, {"title": "HAUWEI手机适用5G全网通儿童智能电话手表官方正品多功能可插卡定位防水青少年旗舰店初高中小学生男女孩专用", "platform": "taobao", "price": 448.0, "sales": 2, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1053407088757"}, {"title": "夜光防摔儿童手表男孩中学生潮流多功能青少年男童防水小学生女孩", "platform": "taobao", "price": 73.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=812134422771"}, {"title": "迪士尼考试专用手表女款初中高中学生公务员静音防水机械指针儿童", "platform": "taobao", "price": 163.0, "sales": 100, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=992852588468"}, {"title": "Hellokitty生日礼物ZGO三丽鸥手表学生儿童电子表 初高中女款女孩", "platform": "taobao", "price": 140.0, "sales": 43, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=879237409093"}, {"title": "【618爆款】小天才 Z12 儿童智能手表 2026 旗舰款高清视频通话全网通楼层定位健康监测防水男女学生电话手表", "platform": "taobao", "price": 2699.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=916110286508"}, {"title": "【免插卡 0月租】华硕adol智能儿童电话手表不插卡小学生初中男孩女孩语音视频通话精准定位超长续航防水A5", "platform": "taobao", "price": 219.0, "sales": 300, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=995341816847"}, {"title": "小霸王儿童电话手表新款A91智能定位中小学生专用男生女孩插卡防水官方旗舰店正品只能接打电话礼物政府补贴", "platform": "taobao", "price": 309.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1050081732009"}, {"title": "迪士尼手表男款学生初中高中学生青少年男孩机械运动儿童电子男生", "platform": "taobao", "price": 178.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=997432493286"}, {"title": "儿童手表男生初中小学生青少年考试专用中考机械只看时间6到12岁", "platform": "taobao", "price": 83.0, "sales": 100, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=869859318622"}, {"title": "【国家补贴立省15%】多省可用，先到先得领完即止！", "platform": "taobao", "price": 409.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1004142303583"}, {"title": "正品儿童电话手表男童女孩小学生视频通话官方智能定位防水3-12岁", "platform": "taobao", "price": 113.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=996388565965"}, {"title": "法国Drame手表2025新款女款初中高中学生简约高颜值儿童石英表", "platform": "taobao", "price": 305.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=834351685663"}, {"title": "玉桂狗联名手表女款儿童小学生三丽鸥KT凯蒂猫女孩夜光女童库洛米", "platform": "taobao", "price": 99.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=688137022780"}, {"title": "【95%家长的选择】5G全网通儿童电话手表青少年学生初中生高中生视频通话WIFI无游戏只能接打男女孩防水定位", "platform": "taobao", "price": 79.0, "sales": 8000, "value_tag": "推荐", "url": "https://item.taobao.com/item.htm?id=731921259596"}, {"title": "【官方正品】2026新款儿童电话手表5G全网通只接打视频通话无游戏定位防水智能手表初中生小学生男童女孩礼物", "platform": "taobao", "price": 79.0, "sales": 900, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=995905284459"}, {"title": "【免插卡 0月租】华硕adol智能儿童手表不插卡语音视频通话主动扫码精准定位超长续航防水中小学生男孩女孩A8", "platform": "taobao", "price": 299.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=994248301313"}, {"title": "【赠错题打印机*1台】Z9A小天才电话手表全网NFC精准楼层", "platform": "taobao", "price": 1399.0, "sales": 2000, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=881915361750"}, {"title": "正品米兔儿童电话手表S11max智能插卡定位小学生初高中青少年专用", "platform": "taobao", "price": 398.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1026702146137"}, {"title": "正港ZGO-线条小猫电子手表女款学生初高中看时间儿童女孩生日礼物", "platform": "taobao", "price": 129.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1000986215615"}, {"title": "【90%家长选择】学生电话手表初中高中生青少年专用无游戏儿童定位可插卡通话中学生电话手表", "platform": "taobao", "price": 378.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1052686810754"}, {"title": "手表女学生初高中女生女款初中生儿童女孩小学生只看时间考试专用", "platform": "taobao", "price": 169.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1043938187947"}, {"title": "正港ZGO-玉桂狗初中高中手表女款小学生儿童只看时间静音考试指针", "platform": "taobao", "price": 69.9, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=940550283187"}, {"title": "爆款学霸标配高颜值手表功能全齐安全防水儿童电话手表只接打手机", "platform": "taobao", "price": 219.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1012699315715"}, {"title": "迪士尼儿童手表女孩只看时间2026新款6到12岁小学生女生六一礼物", "platform": "taobao", "price": 139.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=977771571239"}, {"title": "手表女款2026新款初中学生初高中考试专用儿童女孩只看时间石英表", "platform": "taobao", "price": 48.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=980638598078"}, {"title": "手表男女学生初高中2026年新款高颜值ins学院风简约防水儿童女孩", "platform": "taobao", "price": 48.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=887970916783"}, {"title": "儿童玩具手表女孩冰雪奇缘艾莎发光卡通爱莎公主童3岁六一节礼物", "platform": "taobao", "price": 28.8, "sales": 2000, "value_tag": "性价比高", "url": "https://item.taobao.com/item.htm?id=975701828130"}, {"title": "儿童手表女孩小学生初中女款运动防水2026新款可爱高颜值电子手环", "platform": "taobao", "price": 25.9, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=993177964604"}, {"title": "官方正品Z8电信5G儿童电话手表Z6全网通4G智能小学生男女定位防水", "platform": "taobao", "price": 45.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=682111134396"}, {"title": "HelloKitty三丽鸥儿童手表女孩只看时间3岁4幼儿园5小学生6电子8", "platform": "taobao", "price": 89.9, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1003046246206"}, {"title": "官方正品儿童电话手表无游戏可插卡智能5G全网通定位防水运动大屏只能接打看时间WIFI男女孩小学生初中生专用", "platform": "taobao", "price": 168.0, "sales": 100, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=992684015415"}, {"title": "【官方正品】适用华为手机5G全网通儿童智能电话手表防水定位多功能男款女孩学生初高中生专用可插卡视频通话", "platform": "taobao", "price": 6.0, "sales": 12, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1048114059839"}, {"title": "初高中女生学生用手表女款初中生高颜值2026新款防水儿童电子表", "platform": "taobao", "price": 74.9, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1005795827347"}, {"title": "正品儿童电话手表视频通话智能定位防水男童女孩小学生3-12岁专用", "platform": "taobao", "price": 113.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1052667778283"}, {"title": "手表女生学生初高中只看时间小方表儿童初中生防水闹钟电子表女孩", "platform": "taobao", "price": 81.9, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1047840656072"}, {"title": "高考手表女款2026新款初高中考学生考试专用儿童女孩防水静音机械", "platform": "taobao", "price": 88.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1010311786146"}, {"title": "手表女款学生初中生只看时间初高中高颜值女生防水电子表儿童女孩", "platform": "taobao", "price": 80.9, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=975685044776"}, {"title": "官方正品双摄翻盖旋转学生儿童智能电话手表5G全网通新款可插卡打视频防水拍照定位小学生初高中男女生孩子", "platform": "taobao", "price": 98.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1002790649117"}, {"title": "儿童电话手表【官方正品】5G全网通智能Z9双摄视频通话Z10多功能可插卡防水GPS定位初高中小学生男女孩专用", "platform": "taobao", "price": 19.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=986291163043"}, {"title": "【特价清仓】儿童电话手表官方旗舰店正品小学生初高中定位专用好看智能全网通可插卡上网女孩男生防水多功能", "platform": "taobao", "price": 88.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=769547499500"}, {"title": "女孩手表儿童小学生初中只看时间ins防水学生闹钟电子表女童女款", "platform": "taobao", "price": 17.8, "sales": 2000, "value_tag": "性价比高", "url": "https://item.taobao.com/item.htm?id=713191328197"}, {"title": "【官方正品】2026旗舰新款5G全网通智能儿童电话手表Z9双摄多功能防水定位初高中小学生男女孩Z8长续航恒奎", "platform": "taobao", "price": 312.0, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1020047997936"}, {"title": "迪士尼手表男款学生初中专用只看时间防水运动电子表儿童男生男童", "platform": "taobao", "price": 179.9, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=916755759599"}, {"title": "【真匠5G智能】儿童电话手表高清摄像支持语音通话赠钢化膜", "platform": "taobao", "price": 253.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=752706819974"}, {"title": "正品米兔儿童电话手表S11智能可插卡小学生初中青少年专用旗舰店", "platform": "taobao", "price": 388.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=996291115470"}, {"title": "学院风手表女款学生初高中生可爱小众高颜值运动儿童男生电子表", "platform": "taobao", "price": 9.32, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=705165105243"}, {"title": "【新品上市】荣耀亲选 WhizKid儿童手表3i精准定位长续航高清视频4G通话防水小学生初中生电话手表", "platform": "taobao", "price": 392.56, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1044776490900"}, {"title": "【90%家长选择】学生电话手表初中高中生青少年专用无游戏儿童定位可插卡通话中学生电话手表", "platform": "taobao", "price": 270.22, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=836820951606"}, {"title": "手表学生男款初中生考试只看时间机械指针男童电子表儿童表青少年", "platform": "taobao", "price": 34.09, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1047488136773"}, {"title": "奥特手表儿童版3岁曼小孩幼儿园宝宝2026新款男孩6赛罗卡通玩具表", "platform": "taobao", "price": 13.0, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=831593754691"}, {"title": "【免插卡 0月租】华硕adol智能儿童电话手表不插卡小学生初中男孩女孩语音视频通话精准定位超长续航防水A5", "platform": "taobao", "price": 266.6, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=1039746119051"}, {"title": "儿童相机可拍照数码照相机高清玩具可打印男孩女孩生日礼物小相机", "platform": "taobao", "price": 57.89, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=810634662269"}, {"title": "超级马里奥怀旧款老式小学生儿童玛丽掌上双人游戏机玩具六一礼物", "platform": "taobao", "price": 24.34, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=974812416002"}, {"title": "儿童对讲器机亲子无线传呼机一对户外玩具小孩六一节女孩2026新款", "platform": "taobao", "price": 27.7, "sales": 0, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=927149319208"}, {"title": "【国补立减15%】小天才电话手表Q3A官方正品儿童手表电话智能防水中小学生男女孩定位历史轨迹q3a", "platform": "taobao", "price": 617.57, "sales": null, "value_tag": "一般", "url": "https://item.taobao.com/item.htm?id=595974095588"}, {"title": "洛米儿童手表发光玩具女孩三丽游戏机幼儿园鸥通电子小朋友岁", "platform": "1688", "price": 3.88, "sales": 2331, "value_tag": "推荐", "url": "https://detail.1688.com/offer/971242394687.html"}, {"title": "爱心奇妙萌可手表女孩变形玩具发光小孩宝宝男生六一儿童节礼物61", "platform": "1688", "price": 18.0, "sales": 29, "value_tag": "一般", "url": "https://detail.1688.com/offer/1033220263408.html"}, {"title": "星黛露布丁狗卡通投影手表儿童版发光男孩玩具电子手表礼物幼儿园", "platform": "1688", "price": 4.9, "sales": 1923, "value_tag": "推荐", "url": "https://detail.1688.com/offer/774346617264.html"}, {"title": "迪迦卡通手表男孩女孩闪光版银河战士抖音同款生日礼物2024新款", "platform": "1688", "price": 4.09, "sales": 4178, "value_tag": "推荐", "url": "https://detail.1688.com/offer/745522564125.html"}, {"title": "外贸新品卡通图案 手表电子运动手表创意时尚儿童手表 直销批发", "platform": "1688", "price": 2.8, "sales": 1701, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/808344816688.html"}, {"title": "外贸儿童手表学生二代手环电子墨镜led手表厂家时尚抖音 手表", "platform": "1688", "price": 1.24, "sales": 306, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/613548637625.html"}, {"title": "新款现货批发代发硅胶卡通公仔指针式石英夜光发光盒装儿童手表", "platform": "1688", "price": 6.5, "sales": 926, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/905806973796.html"}, {"title": "新款外贸跨境三丽鸥儿童手表可爱高质量石英果冻硅胶腕表卡通手表", "platform": "1688", "price": 5.0, "sales": 293, "value_tag": "一般", "url": "https://detail.1688.com/offer/748454519468.html"}, {"title": "儿童Q版变形侠 玩具手表男孩幼儿园女孩小孩小学生礼物奖品批礼品", "platform": "1688", "price": 11.25, "sales": 19, "value_tag": "一般", "url": "https://detail.1688.com/offer/795279552247.html"}, {"title": "跨境儿童手表女孩男孩中小学生数字指针钢带电子石英手表表", "platform": "1688", "price": 10.0, "sales": 285, "value_tag": "一般", "url": "https://detail.1688.com/offer/599429933823.html"}, {"title": "灵动正版奥特曼手表Q变机甲变形儿童男孩女孩发光电子手表玩具", "platform": "1688", "price": 16.9, "sales": 136, "value_tag": "一般", "url": "https://detail.1688.com/offer/723364414230.html"}, {"title": "ins风多巴胺方块拉绳串珠学生手表儿童初中高中女生清新小众设计", "platform": "1688", "price": 4.8, "sales": 341, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/1037383978264.html"}, {"title": "儿童手表女孩方形小众设计小学生初高中生女童只看时间静音考试表", "platform": "1688", "price": 6.0, "sales": 29, "value_tag": "一般", "url": "https://detail.1688.com/offer/794653748633.html"}, {"title": "绿水鬼儿童手表玩具节日礼物女孩男生幼儿可爱石英表拍拍表礼品", "platform": "1688", "price": 3.7, "sales": 270, "value_tag": "一般", "url": "https://detail.1688.com/offer/1039485608456.html"}, {"title": "【官方正品】天才儿童电话手表5G全网通旋转智能儿童手表可插卡", "platform": "1688", "price": 103.96, "sales": 44, "value_tag": "一般", "url": "https://detail.1688.com/offer/1012389455788.html"}, {"title": "玫瑰金镶钻皮带儿童手表学生女孩女童考试手表三丽石英表跨境批发", "platform": "1688", "price": 6.5, "sales": 82, "value_tag": "一般", "url": "https://detail.1688.com/offer/760173360074.html"}, {"title": "现货卡通公仔儿童电子手表M3白灯防水动漫超人手环表LED触屏幼儿", "platform": "1688", "price": 1.43, "sales": 15513, "value_tag": "推荐", "url": "https://detail.1688.com/offer/643243190077.html"}, {"title": "可爱卡通三丽鸥手表儿童装饰手表男女童手表小男孩女童孩生日礼物", "platform": "1688", "price": 5.9, "sales": 69, "value_tag": "一般", "url": "https://detail.1688.com/offer/760587944647.html"}, {"title": "新款卡通儿童手表果冻小学生手表石英表男孩女孩儿童节礼物现货", "platform": "1688", "price": 3.3, "sales": 473, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/912937139139.html"}, {"title": "新款音乐灯光儿童卡通翻盖电子手表男女孩益智玩具幼儿园生日礼物", "platform": "1688", "price": 6.0, "sales": 303, "value_tag": "一般", "url": "https://detail.1688.com/offer/1038279611340.html"}, {"title": "手表初高中生手表女款简约高中个性夜光运动儿童小清新高考专用表", "platform": "1688", "price": 8.8, "sales": 100, "value_tag": "一般", "url": "https://detail.1688.com/offer/739337393559.html"}, {"title": "跨境爆款儿童皮带卡通手表小学生男女孩动漫可爱电子腕表", "platform": "1688", "price": 9.0, "sales": 119, "value_tag": "一般", "url": "https://detail.1688.com/offer/665924965506.html"}, {"title": "儿童手表防水防摔女孩中小学生韩版可爱少女指针式卡通石英表", "platform": "1688", "price": 1.2, "sales": 326, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/693204295604.html"}, {"title": "手表批发 大字大表盘老人儿童男士怀表 挂表 钥匙扣怀表 护士表", "platform": "1688", "price": 5.62, "sales": 1105, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/583826237984.html"}, {"title": "儿童新款3D卡通硅胶表带高级感手表小学生女童男童书儿童手表石英", "platform": "1688", "price": 3.7, "sales": 237, "value_tag": "一般", "url": "https://detail.1688.com/offer/910973251976.html"}, {"title": "新款学生手表女初中生韩版简约i小清新数字夜光防水石英腕表批发", "platform": "1688", "price": 15.0, "sales": 449, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/953675416475.html"}, {"title": "多功能电子手表男独角兽初中学生女表男孩女孩运动闹钟表户外夜光", "platform": "1688", "price": 3.79, "sales": 1075, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/666830396033.html"}, {"title": "跨境儿童卡通电子表眼镜钱包手表套装幼儿园小朋友礼物奖品玩具表", "platform": "1688", "price": 4.3, "sales": 240, "value_tag": "一般", "url": "https://detail.1688.com/offer/693708261259.html"}, {"title": "新款小众卡通手表批发可爱女士ins学生米老鼠考试小清新儿童手表", "platform": "1688", "price": 4.6, "sales": 469, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/907303950730.html"}, {"title": "卡通动物儿童手表新款发光闪灯学生校园男女孩可爱礼品石英手表", "platform": "1688", "price": 4.68, "sales": 1160, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/1033260550431.html"}, {"title": "外贸卡通漫威手表儿童男孩中小学生蜘蛛俠防水石英表跨境热销", "platform": "1688", "price": 11.0, "sales": 21, "value_tag": "一般", "url": "https://detail.1688.com/offer/844028388390.html"}, {"title": "新款三丽鸥儿童手表可爱高质量肤感硅胶腕表中学生手表方形跨境", "platform": "1688", "price": 5.2, "sales": 22, "value_tag": "一般", "url": "https://detail.1688.com/offer/1031342150264.html"}, {"title": "中考考试学霸手表男孩高初中小学生高考简约指针式静音石英表女孩", "platform": "1688", "price": 9.9, "sales": 639, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/644636952569.html"}, {"title": "A08702儿童 石英手表多种卡通动漫小动物 拍拍表 幼儿园宝宝 玩幼", "platform": "1688", "price": 4.27, "sales": 273, "value_tag": "一般", "url": "https://detail.1688.com/offer/672242875813.html"}, {"title": "现货批售旋转发光音乐手表 抖音同款网红手表 儿童卡通玩具手表", "platform": "1688", "price": 4.8, "sales": 287, "value_tag": "一般", "url": "https://detail.1688.com/offer/842145348106.html"}, {"title": "新款小猫咪元素可爱学生手表儿童女孩初中生个性上课看时间校园用", "platform": "1688", "price": 9.9, "sales": 33, "value_tag": "一般", "url": "https://detail.1688.com/offer/1008117109013.html"}, {"title": "Y新款儿童卡通翻盖玩具手表 24投影手表SAN丽鸥系列六一儿童节礼", "platform": "1688", "price": 5.61, "sales": 262, "value_tag": "一般", "url": "https://detail.1688.com/offer/934574909812.html"}, {"title": "跨境少年骇客BEN10男孩地球保卫者儿童变身器投影声音手表玩具", "platform": "1688", "price": 7.0, "sales": 115, "value_tag": "一般", "url": "https://detail.1688.com/offer/778687846119.html"}, {"title": "儿童手表抖音爆款哪吒可伸缩玩具小孩卡通礼物魔童小学生玩具礼物", "platform": "1688", "price": 2.9, "sales": 466, "value_tag": "性价比高", "url": "https://detail.1688.com/offer/1055293776385.html"}, {"title": "儿童硅胶2023年手表石英表艾莎公主女童塑料电子卡通发光表批发", "platform": "1688", "price": 4.6, "sales": 166, "value_tag": "一般", "url": "https://detail.1688.com/offer/734677397114.html"}], "trend_points": [{"date": "2026-06-04", "cluster_id": "c1", "min_price": 515.0, "max_price": 515.0, "avg_price": 515.0}, {"date": "2026-06-04", "cluster_id": "c10", "min_price": 309.0, "max_price": 309.0, "avg_price": 309.0}, {"date": "2026-06-04", "cluster_id": "c11", "min_price": 178.0, "max_price": 178.0, "avg_price": 178.0}, {"date": "2026-06-04", "cluster_id": "c12", "min_price": 83.0, "max_price": 83.0, "avg_price": 83.0}, {"date": "2026-06-04", "cluster_id": "c13", "min_price": 409.0, "max_price": 409.0, "avg_price": 409.0}, {"date": "2026-06-04", "cluster_id": "c14", "min_price": 113.0, "max_price": 113.0, "avg_price": 113.0}, {"date": "2026-06-04", "cluster_id": "c15", "min_price": 305.0, "max_price": 305.0, "avg_price": 305.0}, {"date": "2026-06-04", "cluster_id": "c16", "min_price": 99.0, "max_price": 99.0, "avg_price": 99.0}, {"date": "2026-06-04", "cluster_id": "c17", "min_price": 79.0, "max_price": 79.0, "avg_price": 79.0}, {"date": "2026-06-04", "cluster_id": "c18", "min_price": 79.0, "max_price": 79.0, "avg_price": 79.0}, {"date": "2026-06-04", "cluster_id": "c19", "min_price": 299.0, "max_price": 299.0, "avg_price": 299.0}, {"date": "2026-06-04", "cluster_id": "c2", "min_price": 248.0, "max_price": 248.0, "avg_price": 248.0}, {"date": "2026-06-04", "cluster_id": "c20", "min_price": 1399.0, "max_price": 1399.0, "avg_price": 1399.0}, {"date": "2026-06-04", "cluster_id": "c21", "min_price": 398.0, "max_price": 398.0, "avg_price": 398.0}, {"date": "2026-06-04", "cluster_id": "c22", "min_price": 129.0, "max_price": 129.0, "avg_price": 129.0}, {"date": "2026-06-04", "cluster_id": "c23", "min_price": 270.22, "max_price": 378.0, "avg_price": 324.11}, {"date": "2026-06-04", "cluster_id": "c24", "min_price": 169.0, "max_price": 169.0, "avg_price": 169.0}, {"date": "2026-06-04", "cluster_id": "c25", "min_price": 69.9, "max_price": 69.9, "avg_price": 69.9}, {"date": "2026-06-04", "cluster_id": "c26", "min_price": 219.0, "max_price": 219.0, "avg_price": 219.0}, {"date": "2026-06-04", "cluster_id": "c27", "min_price": 139.0, "max_price": 139.0, "avg_price": 139.0}, {"date": "2026-06-04", "cluster_id": "c28", "min_price": 48.0, "max_price": 48.0, "avg_price": 48.0}, {"date": "2026-06-04", "cluster_id": "c29", "min_price": 48.0, "max_price": 48.0, "avg_price": 48.0}, {"date": "2026-06-04", "cluster_id": "c3", "min_price": 198.0, "max_price": 198.0, "avg_price": 198.0}, {"date": "2026-06-04", "cluster_id": "c30", "min_price": 28.8, "max_price": 28.8, "avg_price": 28.8}, {"date": "2026-06-04", "cluster_id": "c31", "min_price": 25.9, "max_price": 25.9, "avg_price": 25.9}, {"date": "2026-06-04", "cluster_id": "c32", "min_price": 45.0, "max_price": 45.0, "avg_price": 45.0}, {"date": "2026-06-04", "cluster_id": "c33", "min_price": 89.9, "max_price": 89.9, "avg_price": 89.9}, {"date": "2026-06-04", "cluster_id": "c34", "min_price": 168.0, "max_price": 168.0, "avg_price": 168.0}, {"date": "2026-06-04", "cluster_id": "c35", "min_price": 6.0, "max_price": 6.0, "avg_price": 6.0}, {"date": "2026-06-04", "cluster_id": "c36", "min_price": 74.9, "max_price": 74.9, "avg_price": 74.9}, {"date": "2026-06-04", "cluster_id": "c37", "min_price": 113.0, "max_price": 113.0, "avg_price": 113.0}, {"date": "2026-06-04", "cluster_id": "c38", "min_price": 81.9, "max_price": 81.9, "avg_price": 81.9}, {"date": "2026-06-04", "cluster_id": "c39", "min_price": 88.0, "max_price": 88.0, "avg_price": 88.0}, {"date": "2026-06-04", "cluster_id": "c4", "min_price": 448.0, "max_price": 448.0, "avg_price": 448.0}, {"date": "2026-06-04", "cluster_id": "c40", "min_price": 80.9, "max_price": 80.9, "avg_price": 80.9}, {"date": "2026-06-04", "cluster_id": "c41", "min_price": 98.0, "max_price": 98.0, "avg_price": 98.0}, {"date": "2026-06-04", "cluster_id": "c42", "min_price": 19.0, "max_price": 19.0, "avg_price": 19.0}, {"date": "2026-06-04", "cluster_id": "c43", "min_price": 88.0, "max_price": 88.0, "avg_price": 88.0}, {"date": "2026-06-04", "cluster_id": "c44", "min_price": 17.8, "max_price": 17.8, "avg_price": 17.8}, {"date": "2026-06-04", "cluster_id": "c45", "min_price": 312.0, "max_price": 312.0, "avg_price": 312.0}, {"date": "2026-06-04", "cluster_id": "c46", "min_price": 179.9, "max_price": 179.9, "avg_price": 179.9}, {"date": "2026-06-04", "cluster_id": "c47", "min_price": 253.0, "max_price": 253.0, "avg_price": 253.0}, {"date": "2026-06-04", "cluster_id": "c48", "min_price": 388.0, "max_price": 388.0, "avg_price": 388.0}, {"date": "2026-06-04", "cluster_id": "c49", "min_price": 9.32, "max_price": 9.32, "avg_price": 9.32}, {"date": "2026-06-04", "cluster_id": "c5", "min_price": 73.0, "max_price": 73.0, "avg_price": 73.0}, {"date": "2026-06-04", "cluster_id": "c50", "min_price": 392.56, "max_price": 392.56, "avg_price": 392.56}, {"date": "2026-06-04", "cluster_id": "c51", "min_price": 34.09, "max_price": 34.09, "avg_price": 34.09}, {"date": "2026-06-04", "cluster_id": "c52", "min_price": 13.0, "max_price": 13.0, "avg_price": 13.0}, {"date": "2026-06-04", "cluster_id": "c53", "min_price": 57.89, "max_price": 57.89, "avg_price": 57.89}, {"date": "2026-06-04", "cluster_id": "c54", "min_price": 24.34, "max_price": 24.34, "avg_price": 24.34}, {"date": "2026-06-04", "cluster_id": "c55", "min_price": 27.7, "max_price": 27.7, "avg_price": 27.7}, {"date": "2026-06-04", "cluster_id": "c56", "min_price": 617.57, "max_price": 617.57, "avg_price": 617.57}, {"date": "2026-06-04", "cluster_id": "c57", "min_price": 3.88, "max_price": 3.88, "avg_price": 3.88}, {"date": "2026-06-04", "cluster_id": "c58", "min_price": 18.0, "max_price": 18.0, "avg_price": 18.0}, {"date": "2026-06-04", "cluster_id": "c59", "min_price": 4.9, "max_price": 4.9, "avg_price": 4.9}, {"date": "2026-06-04", "cluster_id": "c6", "min_price": 163.0, "max_price": 163.0, "avg_price": 163.0}, {"date": "2026-06-04", "cluster_id": "c60", "min_price": 4.09, "max_price": 4.09, "avg_price": 4.09}, {"date": "2026-06-04", "cluster_id": "c61", "min_price": 2.8, "max_price": 2.8, "avg_price": 2.8}, {"date": "2026-06-04", "cluster_id": "c62", "min_price": 1.24, "max_price": 1.24, "avg_price": 1.24}, {"date": "2026-06-04", "cluster_id": "c63", "min_price": 6.5, "max_price": 6.5, "avg_price": 6.5}, {"date": "2026-06-04", "cluster_id": "c64", "min_price": 5.0, "max_price": 5.0, "avg_price": 5.0}, {"date": "2026-06-04", "cluster_id": "c65", "min_price": 11.25, "max_price": 11.25, "avg_price": 11.25}, {"date": "2026-06-04", "cluster_id": "c66", "min_price": 10.0, "max_price": 10.0, "avg_price": 10.0}, {"date": "2026-06-04", "cluster_id": "c67", "min_price": 16.9, "max_price": 16.9, "avg_price": 16.9}, {"date": "2026-06-04", "cluster_id": "c68", "min_price": 4.8, "max_price": 4.8, "avg_price": 4.8}, {"date": "2026-06-04", "cluster_id": "c69", "min_price": 6.0, "max_price": 6.0, "avg_price": 6.0}, {"date": "2026-06-04", "cluster_id": "c7", "min_price": 140.0, "max_price": 140.0, "avg_price": 140.0}, {"date": "2026-06-04", "cluster_id": "c70", "min_price": 3.7, "max_price": 3.7, "avg_price": 3.7}, {"date": "2026-06-04", "cluster_id": "c71", "min_price": 103.96, "max_price": 103.96, "avg_price": 103.96}, {"date": "2026-06-04", "cluster_id": "c72", "min_price": 6.5, "max_price": 6.5, "avg_price": 6.5}, {"date": "2026-06-04", "cluster_id": "c73", "min_price": 1.43, "max_price": 1.43, "avg_price": 1.43}, {"date": "2026-06-04", "cluster_id": "c74", "min_price": 5.9, "max_price": 5.9, "avg_price": 5.9}, {"date": "2026-06-04", "cluster_id": "c75", "min_price": 3.3, "max_price": 3.3, "avg_price": 3.3}, {"date": "2026-06-04", "cluster_id": "c76", "min_price": 6.0, "max_price": 6.0, "avg_price": 6.0}, {"date": "2026-06-04", "cluster_id": "c77", "min_price": 8.8, "max_price": 8.8, "avg_price": 8.8}, {"date": "2026-06-04", "cluster_id": "c78", "min_price": 9.0, "max_price": 9.0, "avg_price": 9.0}, {"date": "2026-06-04", "cluster_id": "c79", "min_price": 1.2, "max_price": 1.2, "avg_price": 1.2}, {"date": "2026-06-04", "cluster_id": "c8", "min_price": 2699.0, "max_price": 2699.0, "avg_price": 2699.0}, {"date": "2026-06-04", "cluster_id": "c80", "min_price": 5.62, "max_price": 5.62, "avg_price": 5.62}, {"date": "2026-06-04", "cluster_id": "c81", "min_price": 3.7, "max_price": 3.7, "avg_price": 3.7}, {"date": "2026-06-04", "cluster_id": "c82", "min_price": 15.0, "max_price": 15.0, "avg_price": 15.0}, {"date": "2026-06-04", "cluster_id": "c83", "min_price": 3.79, "max_price": 3.79, "avg_price": 3.79}, {"date": "2026-06-04", "cluster_id": "c84", "min_price": 4.3, "max_price": 4.3, "avg_price": 4.3}, {"date": "2026-06-04", "cluster_id": "c85", "min_price": 4.6, "max_price": 4.6, "avg_price": 4.6}, {"date": "2026-06-04", "cluster_id": "c86", "min_price": 4.68, "max_price": 4.68, "avg_price": 4.68}, {"date": "2026-06-04", "cluster_id": "c87", "min_price": 11.0, "max_price": 11.0, "avg_price": 11.0}, {"date": "2026-06-04", "cluster_id": "c88", "min_price": 5.2, "max_price": 5.2, "avg_price": 5.2}, {"date": "2026-06-04", "cluster_id": "c89", "min_price": 9.9, "max_price": 9.9, "avg_price": 9.9}, {"date": "2026-06-04", "cluster_id": "c9", "min_price": 219.0, "max_price": 266.6, "avg_price": 242.8}, {"date": "2026-06-04", "cluster_id": "c90", "min_price": 4.27, "max_price": 4.27, "avg_price": 4.27}, {"date": "2026-06-04", "cluster_id": "c91", "min_price": 4.8, "max_price": 4.8, "avg_price": 4.8}, {"date": "2026-06-04", "cluster_id": "c92", "min_price": 9.9, "max_price": 9.9, "avg_price": 9.9}, {"date": "2026-06-04", "cluster_id": "c93", "min_price": 5.61, "max_price": 5.61, "avg_price": 5.61}, {"date": "2026-06-04", "cluster_id": "c94", "min_price": 7.0, "max_price": 7.0, "avg_price": 7.0}, {"date": "2026-06-04", "cluster_id": "c95", "min_price": 2.9, "max_price": 2.9, "avg_price": 2.9}, {"date": "2026-06-04", "cluster_id": "c96", "min_price": 4.6, "max_price": 4.6, "avg_price": 4.6}]}</script>
+<script>
+const _CHART_COLORS = ["#1e3a5f","#2d6a4f","#b8863c","#9c5648","#5b4e77","#3a7d8c","#7a8a4e","#a8604a"];
+
+function _escapeHtml(s) {
+  return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+const $ = id => document.getElementById(id);
+const dataEl = $("data-pricebot");
+let payload = {};
+try { payload = JSON.parse(dataEl?.textContent||"{}"); } catch(e) {}
+const allProducts = Array.isArray(payload.products) ? payload.products : [];
+
+const platformSelect = $("filter-platform");
+const recommendOnly = $("filter-recommend");
+const sortBy = $("sort-by");
+const tbody = document.querySelector("table tbody");
+
+function _uniqPlatforms(items) {
+  const s = new Set();
+  for (const p of items) s.add(String(p?.platform??""));
+  return Array.from(s).filter(Boolean).sort();
+}
+
+function _initPlatformOptions() {
+  if (!platformSelect) return;
+  const plats = _uniqPlatforms(allProducts);
+  // keep the "全部" option, add platform-specific ones
+  const existing = plats.filter(v => !platformSelect.querySelector(`option[value="${_escapeHtml(v)}"]`));
+  existing.forEach(p => {
+    const opt = document.createElement("option");
+    opt.value = p; opt.textContent = p;
+    platformSelect.appendChild(opt);
+  });
+  platformSelect.addEventListener("change", _update);
+}
+
+function _selectedPlatforms() {
+  if (!platformSelect) return [];
+  const v = platformSelect.value;
+  return v === "all" ? [] : [v];
+}
+
+function _applyFilters() {
+  const selected = _selectedPlatforms();
+  const selectedSet = selected.length ? new Set(selected) : null;
+  const onlyRec = Boolean(recommendOnly?.checked);
+  let items = allProducts.filter(p => {
+    const plat = String(p?.platform??"");
+    if (selectedSet && !selectedSet.has(plat)) return false;
+    if (onlyRec) {
+      const vt = String(p?.value_tag??"");
+      if (vt !== "推荐" && vt !== "性价比高") return false;
+    }
+    return true;
+  });
+  const mode = String(sortBy?.value||"");
+  items = items.slice();
+  if (mode==="price_asc") items.sort((a,b)=>Number(a?.price??Infinity)-Number(b?.price??Infinity));
+  if (mode==="sales_desc") items.sort((a,b)=>Number(b?.sales??-Infinity)-Number(a?.sales??-Infinity));
+  if (mode==="score_desc") items.sort((a,b)=>Number(b?.score??-Infinity)-Number(a?.score??-Infinity));
+  return items;
+}
+
+function _pillClass(tag) {
+  if (tag==="推荐") return "pill-rec";
+  if (tag==="性价比高") return "pill-good";
+  return "pill-avg";
+}
+
+function _renderTable(items) {
+  if (!tbody) return;
+  tbody.innerHTML = items.map(p => {
+    const title = _escapeHtml(p?.title??"");
+    const platform = _escapeHtml(p?.platform??"");
+    const price = _escapeHtml(p?.price??"");
+    const sales = _escapeHtml(p?.sales??"");
+    const vt = String(p?.value_tag??"");
+    const tagCell = vt ? `<span class="pill ${_pillClass(vt)}">${_escapeHtml(vt)}</span>` : "";
+    const url = String(p?.url??"");
+    const urlCell = url ? `<a href="${_escapeHtml(url)}" target="_blank">${_escapeHtml(url)}</a>` : "";
+    return `<tr><td>${title}</td><td>${platform}</td><td class="num">${price}</td><td class="num">${sales}</td><td>${tagCell}</td><td style="font-size:12px">${urlCell}</td></tr>`;
+  }).join("");
+}
+
+// ====== Chart 1: 哪个平台更便宜？ ======
+function _updateChartDist(items) {
+  const canvas = $("chart-dist");
+  if (!canvas) return;
+  const byPlat = new Map();
+  for (const p of items) {
+    const plat = String(p?.platform??""), pr = Number(p?.price??NaN);
+    if (!plat || !Number.isFinite(pr)) continue;
+    if (!byPlat.has(plat)) byPlat.set(plat, []);
+    byPlat.get(plat).push(pr);
+  }
+  const plats = Array.from(byPlat.keys()).sort();
+  if (!plats.length) return;
+  const mins=[], avgs=[], maxs=[], counts=[];
+  for (const pl of plats) {
+    const prices = byPlat.get(pl);
+    mins.push(Math.min(...prices));
+    avgs.push(+(prices.reduce((a,b)=>a+b,0)/prices.length).toFixed(2));
+    maxs.push(Math.max(...prices));
+    counts.push(prices.length);
+  }
+  const ctx = canvas.getContext("2d");
+  if (window._cd) window._cd.destroy();
+  try {
+    window._cd = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: plats,
+        datasets: [
+          { label: "最低价", data: mins, backgroundColor: "#d4e0ed", borderRadius: 3 },
+          { label: "平均价", data: avgs, backgroundColor: "#1e3a5f", borderRadius: 3 },
+          { label: "最高价", data: maxs, backgroundColor: "#0f1f33", borderRadius: 3 },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: "哪个平台更便宜？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 6 } },
+          subtitle: { display: true, text: plats.map((p,i)=>p+" ("+counts[i]+"件)").join(" · "), color: "#8b8580", font: { size: 11 }, padding: { bottom: 10 } },
+          legend: { position: "bottom", labels: { boxWidth: 12, padding: 12, font: { size: 11 }, color: "#555" } },
+          tooltip: {
+            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
+            callbacks: { label: ctx => ctx.dataset.label + ": ¥" + ctx.parsed.y.toFixed(2) }
+          }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: { title: { display: true, text: "价格 (¥)", font: { size: 11 } }, beginAtZero: false, grid: { color: "#f0ece7" } }
+        }
+      }
+    });
+  } catch(e) { console.warn(e); }
+}
+
+// ====== Chart 2: 最便宜的是哪个商品？ ======
+function _updateChartTopN(items) {
+  const canvas = $("chart-topn");
+  if (!canvas) return;
+  const ranked = items.filter(p=>Number.isFinite(Number(p?.price??NaN))).slice()
+    .sort((a,b)=>Number(a?.price??Infinity)-Number(b?.price??Infinity)).slice(0,15);
+  if (!ranked.length) return;
+  const labels = ranked.map((p,i) => {
+    const title = String(p?.title??"").slice(0,20);
+    const tag = String(p?.value_tag??"");
+    return title + (tag ? " ["+tag+"]" : "");
+  });
+  const prices = ranked.map(p => Number(p?.price??0));
+  const colors = ranked.map(p => {
+    const all = _uniqPlatforms(allProducts);
+    const idx = Math.max(0, all.indexOf(String(p?.platform??"")));
+    return _CHART_COLORS[idx % _CHART_COLORS.length];
+  });
+  const ctx = canvas.getContext("2d");
+  if (window._ct) window._ct.destroy();
+  try {
+    window._ct = new Chart(ctx, {
+      type: "bar",
+      data: { labels, datasets: [{ data: prices, backgroundColor: colors.map(c=>c+"dd"), borderColor: colors, borderWidth: 1 }] },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: "最便宜的是哪个商品？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
+            callbacks: { label: ctx => "¥" + ctx.parsed.x.toFixed(2) }
+          }
+        },
+        scales: {
+          x: { title: { display: true, text: "价格 (¥)", font: { size: 11 } }, beginAtZero: true, grid: { color: "#f0ece7" } },
+          y: { ticks: { font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    });
+  } catch(e) { console.warn(e); }
+}
+
+// ====== Chart 3: 价格集中在什么范围？ ======
+function _updateChartTrend(items) {
+  const canvas = $("chart-trend");
+  if (!canvas) return;
+  const prices = items.map(p=>Number(p?.price??NaN)).filter(v=>Number.isFinite(v));
+  if (!prices.length) return;
+  const minP = Math.min(...prices), maxP = Math.max(...prices), range = maxP - minP;
+  const ctx = canvas.getContext("2d");
+  if (window._c3) window._c3.destroy();
+
+  if (range === 0) {
+    try {
+      window._c3 = new Chart(ctx, {
+        type: "bar",
+        data: { labels: ["价格"], datasets: [{ data: [prices.length], backgroundColor: "#1e3a5f", borderRadius: 3 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { title: { display: true, text: "价格集中在什么范围？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } } },
+          scales: {
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, title: { display: true, text: "商品数量", font: { size: 11 } }, ticks: { precision: 0 }, grid: { color: "#f0ece7" } }
+          }
+        }
+      });
+    } catch(e) { console.warn(e); }
+    return;
+  }
+
+  // use nice round-number bins
+  const _niceStep = r => { const s=r/10, m=Math.pow(10,Math.floor(Math.log10(s||1))), n=s/m; return n<=1?m:n<=2?2*m:n<=5?5*m:10*m; };
+  const step = Math.max(1, _niceStep(range));
+  const lo = Math.floor(minP / step) * step;
+  const hi = Math.ceil(maxP / step) * step;
+  const binCount = Math.max(3, Math.round((hi - lo) / step));
+  const bins = Array(binCount).fill(0);
+  const binLabels = [], binRanges = [];
+  for (let i = 0; i < binCount; i++) {
+    const bLo = lo + i * step;
+    const bHi = bLo + step;
+    binLabels.push("¥" + bLo.toFixed(0) + "~" + bHi.toFixed(0));
+    binRanges.push({ lo: bLo, hi: bHi });
+  }
+  for (const v of prices) {
+    bins[Math.min(binCount-1, Math.floor((v - lo) / step))]++;
+  }
+  try {
+    window._c3 = new Chart(ctx, {
+      type: "bar",
+      data: { labels: binLabels, datasets: [{ data: bins, backgroundColor: "#1e3a5f", borderRadius: 3 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: "价格集中在什么范围？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
+            callbacks: {
+              label: ctx => ctx.parsed.y + " 件商品",
+              title: items => {
+                const i = items[0].dataIndex;
+                const r = binRanges[i];
+                return "¥" + r.lo.toFixed(0) + " ~ ¥" + r.hi.toFixed(0);
+              }
+            }
+          }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 30 } },
+          y: { beginAtZero: true, title: { display: true, text: "商品数量", font: { size: 11 } }, ticks: { precision: 0 }, grid: { color: "#f0ece7" } }
+        }
+      }
+    });
+  } catch(e) { console.warn(e); }
+}
+
+function _updateAll(filtered) { _updateChartDist(filtered); _updateChartTopN(filtered); _updateChartTrend(filtered); }
+window.pricebotOnFilterChange = _updateAll;
+
+function _update() {
+  const filtered = _applyFilters();
+  _renderTable(filtered);
+  _updateAll(filtered);
+}
+
+_initPlatformOptions();
+if (recommendOnly) recommendOnly.addEventListener("change", _update);
+if (sortBy) sortBy.addEventListener("change", _update);
+_update();
+</script>
+</body>
+</html>

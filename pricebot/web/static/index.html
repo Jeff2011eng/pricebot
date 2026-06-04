@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>比价工具</title>
+<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-header-left">
+        <h1>比价工具</h1>
+        <span class="badge" id="health-badge">●</span>
+      </div>
+      <div class="sidebar-header-right">
+        <button class="icon-btn" id="theme-btn" title="切换主题">☾</button>
+      </div>
+    </div>
+
+    <form id="run-form" class="search-box">
+      <div class="search-row">
+        <input id="keyword" type="text" required placeholder="搜商品，如 男士休闲裤" autocomplete="off" />
+        <button id="run-btn" type="submit">搜索</button>
+      </div>
+      <div class="filter-row">
+        <select id="platform-select">
+          <option value="all">全部平台</option>
+          <option value="taobao">淘宝</option>
+          <option value="1688">1688</option>
+        </select>
+      </div>
+      <div id="run-hint" class="hint"></div>
+
+      <details class="params-details">
+        <summary class="params-summary">高级参数</summary>
+        <div class="params-list">
+          <label class="slider-field">
+            <span class="slider-label">每平台数量 <b id="pv-limit">60</b></span>
+            <input type="range" id="param-limit" min="1" max="500" value="60" />
+          </label>
+          <label class="slider-field">
+            <span class="slider-label">标题相似度 <b id="pv-jaccard">0.55</b></span>
+            <input type="range" id="param-jaccard" min="0" max="1" step="0.01" value="0.55" />
+          </label>
+          <label class="slider-field">
+            <span class="slider-label">价格权重 <b id="pv-w-price">0.50</b></span>
+            <input type="range" id="param-w-price" min="0" max="1" step="0.05" value="0.50" />
+          </label>
+          <label class="slider-field">
+            <span class="slider-label">销量权重 <b id="pv-w-sales">0.30</b></span>
+            <input type="range" id="param-w-sales" min="0" max="1" step="0.05" value="0.30" />
+          </label>
+          <label class="slider-field">
+            <span class="slider-label">评分权重 <b id="pv-w-rating">0.20</b></span>
+            <input type="range" id="param-w-rating" min="0" max="1" step="0.05" value="0.20" />
+          </label>
+        </div>
+      </details>
+    </form>
+
+    <div id="job-status" class="job-status hidden">
+      <div class="job-progress"></div>
+      <div class="job-text" id="job-text">搜索中...</div>
+    </div>
+
+    <div class="history-header">
+      <span>历史报告</span>
+      <span class="history-count" id="history-count"></span>
+    </div>
+    <div class="history-list" id="history-list"></div>
+  </aside>
+
+  <main class="main-panel">
+    <div id="welcome" class="welcome">
+      <div class="welcome-icon">◉</div>
+      <h2>比价工具</h2>
+      <p>输入关键词搜索淘宝和 1688 的商品价格</p>
+      <p class="welcome-hint">左侧输入关键词，点击「搜索」开始比价</p>
+    </div>
+    <iframe id="report-frame" class="report-frame hidden" sandbox="allow-scripts"></iframe>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

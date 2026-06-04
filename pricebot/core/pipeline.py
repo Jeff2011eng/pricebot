@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import concurrent.futures as cf
+import os
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+from pricebot.core.clean import clean_products
+from pricebot.core.dedupe import dedupe_and_cluster
+from pricebot.core.models import Product
+from pricebot.core.score import score_and_tag
+from pricebot.providers.onebound_gateway import OneboundGatewayClient
+from pricebot.providers.onebound_provider import OneboundProvider
+from pricebot.report.export import write_csv, write_json
+from pricebot.report.html_report import render_report_html
+from pricebot.store.sqlite import SqliteStore
+
+
+@dataclass(frozen=True)
+class PipelineConfig:
+    platforms: list[str]
+    out_dir: str
+    limit: int = 60
+    db_path: str = "pricebot.db"
+    jaccard_threshold: float = 0.55
+    w_price: float = 0.5
+    w_sales: float = 0.3
+    w_rating: float = 0.2
+
+
+def _enrich_one(args: tuple) -> Product:
+    """Fetch detail sales for one product (runs in its own thread)."""
+    api_key, base_url, platform, product = args
+    client = OneboundGatewayClient(api_key=api_key, base_url=base_url)
+    try:
+        provider = OneboundProvider(client=client, platform=platform)
+        return provider.enrich_sales(product)
+    finally:
+        client.close()
+
+
+def run_pipeline(keyword: str, config: PipelineConfig) -> list[Product]:
+    out_dir = Path(config.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    store = SqliteStore(config.db_path)
+    store.init()
+
+    run_id = store.create_run(keyword=keyword, platforms=config.platforms, limit=config.limit)
+    try:
+        raw_products: list[Product] = []
+        with OneboundGatewayClient.from_env() as client:
+            for platform in config.platforms:
+                provider = OneboundProvider(client=client, platform=platform)
+                raw_products.extend(provider.search(keyword, limit=config.limit))
+
+        products = clean_products(raw_products)
+        products = dedupe_and_cluster(products, jaccard_threshold=config.jaccard_threshold)
+
+        # fetch detail sales in parallel (each thread has its own client)
+        api_key = os.environ.get("ONEBOUND_API_KEY", "")
+        base_url = os.environ.get("ONEBOUND_BASE_URL", "https://onebound.vercel.app")
+        to_enrich = [
+            (api_key, base_url, p.platform, p)
+            for p in products
+            if p.sales is None and p.raw_id
+        ]
+        if to_enrich:
+            with cf.ThreadPoolExecutor(max_workers=8) as executor:
+                enriched = list(executor.map(_enrich_one, to_enrich))
+            enriched_map = {(p.platform, p.raw_id): p for p in enriched}
+            products = [enriched_map.get((p.platform, p.raw_id), p) for p in products]
+            time.sleep(0.5)  # cool-down after batch
+
+        products = score_and_tag(products, w_price=config.w_price, w_sales=config.w_sales, w_rating=config.w_rating)
+
+        store.insert_products(run_id, products)
+
+        write_json(products, out_dir / "products.json")
+        write_csv(products, out_dir / "products.csv")
+
+        trend_points = store.query_trend(keyword, days=30)
+        html = render_report_html(keyword, products, trend_points)
+        (out_dir / "report.html").write_text(html, encoding="utf-8")
+
+        store.finish_run(run_id, status="success")
+        return products
+    except Exception as e:
+        store.finish_run(run_id, status="error", error=str(e))
+        raise
