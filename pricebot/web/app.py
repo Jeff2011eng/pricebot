@@ -58,6 +58,12 @@ class RunRequest(BaseModel):
     w_price: float = 0.5
     w_sales: float = 0.3
     w_rating: float = 0.2
+    start_price: Optional[float] = None
+    end_price: Optional[float] = None
+    sort: Optional[str] = None
+    shop_type_filter: Optional[str] = None
+    min_discount: Optional[float] = None
+    location_filter: Optional[str] = None
 
 
 class RunResponse(BaseModel):
@@ -110,6 +116,12 @@ def _run_job(job_id: str, req: RunRequest) -> None:
             w_price=req.w_price,
             w_sales=req.w_sales,
             w_rating=req.w_rating,
+            start_price=req.start_price,
+            end_price=req.end_price,
+            sort=req.sort,
+            shop_type_filter=req.shop_type_filter,
+            min_discount=req.min_discount,
+            location_filter=req.location_filter,
         )
         run_pipeline(req.keyword, config)
         report_url = f"/reports/{job_id}/report.html"

@@ -149,6 +149,8 @@ class OneboundGatewayClient:
         page_size: Optional[int] = None,
         sort: Optional[str] = None,
         cat: Optional[str] = None,
+        start_price: Optional[float] = None,
+        end_price: Optional[float] = None,
     ) -> dict[str, Any]:
         params: dict[str, Any] = {"q": q}
         if page is not None:
@@ -159,6 +161,10 @@ class OneboundGatewayClient:
             params["sort"] = sort
         if cat is not None:
             params["cat"] = cat
+        if start_price is not None:
+            params["start_price"] = start_price
+        if end_price is not None:
+            params["end_price"] = end_price
         return self._get("/v1/taobao/item-search", params=params)
 
     def taobao_item_detail(
@@ -180,6 +186,8 @@ class OneboundGatewayClient:
         page_size: Optional[int] = None,
         sort: Optional[str] = None,
         cat: Optional[str] = None,
+        start_price: Optional[float] = None,
+        end_price: Optional[float] = None,
     ) -> dict[str, Any]:
         params: dict[str, Any] = {"q": q}
         if page is not None:
@@ -190,6 +198,10 @@ class OneboundGatewayClient:
             params["sort"] = sort
         if cat is not None:
             params["cat"] = cat
+        if start_price is not None:
+            params["start_price"] = start_price
+        if end_price is not None:
+            params["end_price"] = end_price
         return self._get("/v1/1688/item-search", params=params)
 
     def alibaba_1688_item_detail(

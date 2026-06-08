@@ -9,7 +9,10 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, TextIO, Union
 
 
-DEFAULT_FIELDS = ("title", "platform", "price", "sales", "value_tag", "url")
+DEFAULT_FIELDS = (
+    "title", "platform", "price", "orginal_price", "discount_rate",
+    "sales", "value_tag", "shop_name", "brand", "location", "url",
+)
 
 
 def _get_value(obj: Any, key: str) -> Any:

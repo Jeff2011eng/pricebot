@@ -160,6 +160,24 @@ function initForm() {
     if (ws !== undefined) payload.w_sales = ws;
     if (wr !== undefined) payload.w_rating = wr;
 
+    // new search params
+    const startPrice = f("param-start-price");
+    const endPrice = f("param-end-price");
+    if (startPrice) payload.start_price = startPrice;
+    if (endPrice) payload.end_price = endPrice;
+
+    const sortVal = $("param-sort")?.value;
+    if (sortVal) payload.sort = sortVal;
+
+    const shopType = $("param-shop-type")?.value;
+    if (shopType && shopType !== "all") payload.shop_type_filter = shopType;
+
+    const minDiscount = f("param-min-discount");
+    if (minDiscount) payload.min_discount = minDiscount;
+
+    const locationFilter = $("param-location-filter")?.value?.trim();
+    if (locationFilter) payload.location_filter = locationFilter;
+
     btn.disabled = true;
     try {
       const jobId = await runJob(payload);

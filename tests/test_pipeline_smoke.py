@@ -14,7 +14,7 @@ def test_pipeline_smoke_creates_outputs_and_returns_products(tmp_path, monkeypat
         def __exit__(self, exc_type, exc, tb):
             return None
 
-        def taobao_item_search(self, *, q: str, page: int | None = None, page_size: int | None = None, sort=None, cat=None):
+        def taobao_item_search(self, *, q: str, page: int | None = None, page_size: int | None = None, sort=None, cat=None, start_price=None, end_price=None):
             if page and page > 1:
                 return {"items": []}
             return {
@@ -24,7 +24,7 @@ def test_pipeline_smoke_creates_outputs_and_returns_products(tmp_path, monkeypat
             }
 
         def alibaba_1688_item_search(
-            self, *, q: str, page: int | None = None, page_size: int | None = None, sort=None, cat=None
+            self, *, q: str, page: int | None = None, page_size: int | None = None, sort=None, cat=None, start_price=None, end_price=None
         ):
             if page and page > 1:
                 return {"items": []}
@@ -35,10 +35,10 @@ def test_pipeline_smoke_creates_outputs_and_returns_products(tmp_path, monkeypat
             }
 
         def taobao_item_detail(self, *, num_iid: str, is_promotion: bool | None = None):
-            return {"item": {"sales": "100"}}
+            return {"item": {"sales": "100", "location": "广东深圳", "brand": "测试品牌", "shop_type": "C", "favcount": "42", "express_fee": "0.00"}}
 
         def alibaba_1688_item_detail(self, *, num_iid: str, sales_data: bool | None = None, agent: str | None = None):
-            return {"item": {"sales": "200"}}
+            return {"item": {"sales": "200", "min_num": "2", "express_fee": "5.00"}}
 
     from pricebot.core import pipeline as pipeline_mod
 

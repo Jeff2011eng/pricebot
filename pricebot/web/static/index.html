@@ -33,15 +33,48 @@
       </div>
       <div id="run-hint" class="hint"></div>
 
-      <details class="params-details">
+      <details class="params-details" open>
         <summary class="params-summary">高级参数</summary>
         <div class="params-list">
+          <div class="param-row">
+            <span class="slider-label">价格区间</span>
+            <div class="price-range">
+              <input type="number" id="param-start-price" placeholder="最低" min="0" />
+              <span class="price-sep">~</span>
+              <input type="number" id="param-end-price" placeholder="最高" min="0" />
+            </div>
+          </div>
+          <label class="select-field">
+            <span class="slider-label">排序方式</span>
+            <select id="param-sort">
+              <option value="">综合</option>
+              <option value="price_asc">价格升序</option>
+              <option value="price_desc">价格降序</option>
+              <option value="sales_desc">销量降序</option>
+            </select>
+          </label>
+          <label class="select-field">
+            <span class="slider-label">店铺类型</span>
+            <select id="param-shop-type">
+              <option value="all">全部</option>
+              <option value="tmall">仅天猫</option>
+              <option value="c_shop">仅淘宝</option>
+            </select>
+          </label>
+          <label class="select-field">
+            <span class="slider-label">最低折扣</span>
+            <input type="number" id="param-min-discount" step="0.05" min="0" max="1" placeholder="如 0.3" />
+          </label>
+          <label class="select-field">
+            <span class="slider-label">发货地</span>
+            <input type="text" id="param-location-filter" placeholder="如 广东" />
+          </label>
           <label class="slider-field">
             <span class="slider-label">每平台数量 <b id="pv-limit">60</b></span>
             <input type="range" id="param-limit" min="1" max="500" value="60" />
           </label>
           <label class="slider-field">
-            <span class="slider-label">标题相似度 <b id="pv-jaccard">0.55</b></span>
+            <span class="slider-label">去重强度 <b id="pv-jaccard">0.55</b></span>
             <input type="range" id="param-jaccard" min="0" max="1" step="0.01" value="0.55" />
           </label>
           <label class="slider-field">

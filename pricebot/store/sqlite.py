@@ -8,6 +8,18 @@ from typing import Iterable, Optional
 from pricebot.core.models import Product
 
 
+_NEW_COLUMNS: list[tuple[str, str]] = [
+    ("orginal_price", "REAL"),
+    ("location", "TEXT"),
+    ("brand", "TEXT"),
+    ("shop_type", "TEXT"),
+    ("favcount", "INTEGER"),
+    ("min_num", "INTEGER"),
+    ("express_fee", "REAL"),
+    ("discount_rate", "REAL"),
+]
+
+
 def _to_utc_iso(dt: datetime) -> str:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc).isoformat()
@@ -62,6 +74,14 @@ class SqliteStore:
                     url TEXT NOT NULL,
                     img_url TEXT,
                     raw_id TEXT,
+                    orginal_price REAL,
+                    location TEXT,
+                    brand TEXT,
+                    shop_type TEXT,
+                    favcount INTEGER,
+                    min_num INTEGER,
+                    express_fee REAL,
+                    discount_rate REAL,
                     cluster_id TEXT,
                     score REAL,
                     value_tag TEXT,
@@ -76,6 +96,12 @@ class SqliteStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_products_keyword_cluster_captured_at ON products(keyword, cluster_id, captured_at)"
             )
+            # migrate: add new columns if missing
+            for col_name, col_type in _NEW_COLUMNS:
+                try:
+                    conn.execute(f"ALTER TABLE products ADD COLUMN {col_name} {col_type}")
+                except sqlite3.OperationalError:
+                    pass
 
     def create_run(self, keyword: str, platforms: list[str], limit: Optional[int] = None) -> int:
         started_at = _to_utc_iso(datetime.now(timezone.utc))
@@ -105,6 +131,14 @@ class SqliteStore:
                     p.url,
                     p.img_url,
                     p.raw_id,
+                    p.orginal_price,
+                    p.location,
+                    p.brand,
+                    p.shop_type,
+                    p.favcount,
+                    p.min_num,
+                    p.express_fee,
+                    p.discount_rate,
                     p.cluster_id,
                     p.score,
                     p.value_tag,
@@ -120,9 +154,11 @@ class SqliteStore:
                 """
                 INSERT INTO products(
                     run_id, platform, keyword, title, price, sales, shop_name, shop_rating,
-                    url, img_url, raw_id, cluster_id, score, value_tag, captured_at
+                    url, img_url, raw_id, orginal_price, location, brand, shop_type,
+                    favcount, min_num, express_fee, discount_rate,
+                    cluster_id, score, value_tag, captured_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 rows,
             )

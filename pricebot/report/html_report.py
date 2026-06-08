@@ -9,7 +9,12 @@ from string import Template
 from typing import Any, Iterable, Mapping
 
 
-TABLE_FIELDS = ("title", "platform", "price", "sales", "score", "value_tag", "cluster_id", "url")
+TABLE_FIELDS = (
+    "title", "platform", "price", "orginal_price", "discount_rate",
+    "sales", "score", "value_tag", "cluster_id",
+    "img_url", "shop_name", "brand", "location", "shop_type",
+    "favcount", "min_num", "express_fee", "url",
+)
 
 
 def _get_value(obj: Any, key: str) -> Any:
@@ -72,23 +77,51 @@ def render_report_html(keyword: str, products: Iterable[Any], trend_points: Iter
         platform = escape(_to_display(_get_value(p, "platform")))
         price_raw = _get_value(p, "price")
         price = escape(_to_display(price_raw))
+        orginal_price_raw = _get_value(p, "orginal_price")
+        discount_rate_raw = _get_value(p, "discount_rate")
         sales_raw = _get_value(p, "sales")
         sales = escape(_to_display(sales_raw))
         value_tag_raw = _get_value(p, "value_tag")
         value_tag = escape(_to_display(value_tag_raw))
         url_raw = _to_display(_get_value(p, "url"))
         url = escape(url_raw)
-        url_cell = f'<a href="{url}" target="_blank" rel="noopener noreferrer">{url}</a>' if url else ""
+        img_url_raw = _to_display(_get_value(p, "img_url"))
+        shop_name_raw = _get_value(p, "shop_name")
+        shop_name = escape(_to_display(shop_name_raw))
+        brand_raw = _get_value(p, "brand")
+        brand = escape(_to_display(brand_raw))
+        location_raw = _get_value(p, "location")
+        location = escape(_to_display(location_raw))
+
+        url_cell = f'<a href="{url}" target="_blank" rel="noopener noreferrer">链接</a>' if url else ""
         pill_cls = "pill-rec" if value_tag == "推荐" else "pill-good" if value_tag == "性价比高" else "pill-avg"
         value_tag_cell = f'<span class="pill {pill_cls}">{value_tag}</span>' if value_tag else ""
+
+        # thumbnail
+        img_cell = f'<img src="{escape(img_url_raw)}" class="thumb" loading="lazy" />' if img_url_raw else ""
+
+        # price with discount
+        if orginal_price_raw and discount_rate_raw is not None and float(discount_rate_raw) > 0:
+            price_cell = (
+                f'<span class="price-now">¥{price}</span>'
+                f'<del class="price-orig">¥{_to_display(orginal_price_raw)}</del>'
+                f'<span class="discount-badge">-{discount_rate_raw:.0%}</span>'
+            )
+        else:
+            price_cell = f'<span class="price-now">¥{price}</span>'
+
         rows_html.append(
             "<tr>"
+            f'<td class="cell-img">{img_cell}</td>'
             f"<td>{title}</td>"
             f"<td>{platform}</td>"
-            f'<td class="num">{price}</td>'
+            f'<td class="num">{price_cell}</td>'
             f'<td class="num">{sales}</td>'
+            f"<td>{shop_name}</td>"
+            f"<td>{brand}</td>"
+            f"<td>{location}</td>"
             f"<td>{value_tag_cell}</td>"
-            f"<td>{url_cell}</td>"
+            f'<td class="cell-link">{url_cell}</td>'
             "</tr>"
         )
         products_rows.append(
@@ -96,9 +129,19 @@ def render_report_html(keyword: str, products: Iterable[Any], trend_points: Iter
                 "title": _get_value(p, "title"),
                 "platform": _get_value(p, "platform"),
                 "price": price_raw,
+                "orginal_price": orginal_price_raw,
+                "discount_rate": discount_rate_raw,
                 "sales": sales_raw,
                 "value_tag": value_tag_raw,
                 "url": _get_value(p, "url"),
+                "img_url": _get_value(p, "img_url"),
+                "shop_name": shop_name_raw,
+                "brand": brand_raw,
+                "location": location_raw,
+                "shop_type": _get_value(p, "shop_type"),
+                "favcount": _get_value(p, "favcount"),
+                "min_num": _get_value(p, "min_num"),
+                "express_fee": _get_value(p, "express_fee"),
             }
         )
     trend_points_list = list(trend_points)

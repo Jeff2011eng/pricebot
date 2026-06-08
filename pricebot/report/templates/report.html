@@ -29,6 +29,9 @@
   --tag-good: #b8863c;
   --tag-avg: #8b8580;
   --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --price-orig: #b0aaa4;
+  --discount-bg: #fef3e0;
+  --discount-text: #c0764c;
 }
 [data-theme="dark"] {
   --bg: #1a1a20;
@@ -42,6 +45,9 @@
   --tag-good: #d4a84b;
   --tag-avg: #6b6b75;
   --shadow: 0 2px 12px rgba(0,0,0,0.3);
+  --price-orig: #6b6b75;
+  --discount-bg: #3a2a1a;
+  --discount-text: #d4895e;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { font-size: 15px; -webkit-font-smoothing: antialiased; }
@@ -52,7 +58,7 @@ body {
   line-height: 1.5;
   min-height: 100vh;
 }
-.page { max-width: 1080px; margin: 0 auto; padding: 32px 20px; }
+.page { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
 
 /* header */
 .report-header {
@@ -84,6 +90,7 @@ body {
 .chart-card:nth-child(1) { animation-delay: 0.05s; }
 .chart-card:nth-child(2) { animation-delay: 0.12s; }
 .chart-card:nth-child(3) { animation-delay: 0.2s; }
+.chart-card:nth-child(4) { animation-delay: 0.28s; }
 .chart-card canvas { width: 100% !important; height: 280px !important; display: block; }
 .chart-wide { grid-column: 1 / -1; }
 .chart-wide canvas { height: 300px !important; }
@@ -113,10 +120,9 @@ body {
   background: var(--surface);
   color: var(--text);
   outline: none;
-  min-width: 140px;
+  min-width: 120px;
 }
 .filters-card select:focus { border-color: var(--accent); }
-.filters-card select { min-width: 140px; }
 .filters-card .checkbox-label {
   display: inline-flex;
   align-items: center;
@@ -143,19 +149,19 @@ thead th {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
-  background: #faf8f6;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 12px 14px;
+  padding: 12px 10px;
   white-space: nowrap;
   letter-spacing: 0.3px;
 }
 tbody td {
-  border-bottom: 1px solid #f0ece7;
-  padding: 11px 14px;
-  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+  padding: 10px;
+  vertical-align: middle;
 }
 tbody tr:last-child td { border-bottom: none; }
-tbody tr:hover { background: #faf8f6; }
+tbody tr:hover { background: var(--bg); }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .num { font-variant-numeric: tabular-nums; text-align: right; }
@@ -170,6 +176,25 @@ a:hover { text-decoration: underline; }
 .pill-rec { background: #e6f4ea; color: var(--tag-rec); }
 .pill-good { background: #fef3e0; color: var(--tag-good); }
 .pill-avg { background: #f0eeeb; color: var(--tag-avg); }
+
+/* thumbnail */
+.cell-img { width: 50px; text-align: center; }
+.thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; }
+
+/* price with discount */
+.price-now { font-weight: 600; color: var(--text); }
+.price-orig { font-size: 11px; color: var(--price-orig); margin-left: 4px; }
+.discount-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--discount-bg);
+  color: var(--discount-text);
+  margin-left: 4px;
+  font-weight: 500;
+}
+.cell-link { font-size: 12px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (max-width: 700px) {
   .page { padding: 16px 12px; }
@@ -190,6 +215,7 @@ a:hover { text-decoration: underline; }
   <div class="charts">
     <div class="chart-card"><canvas id="chart-dist"></canvas></div>
     <div class="chart-card"><canvas id="chart-topn"></canvas></div>
+    <div class="chart-card"><canvas id="chart-location"></canvas></div>
     <div class="chart-card chart-wide"><canvas id="chart-trend"></canvas></div>
   </div>
 
@@ -201,9 +227,10 @@ a:hover { text-decoration: underline; }
     <label class="checkbox-label"><input type="checkbox" id="filter-recommend" />只看推荐</label>
     <span class="filter-label">排序</span>
     <select id="sort-by">
-      <option value="price_asc">价格升序</option>
-      <option value="sales_desc">销量降序</option>
       <option value="score_desc" selected>评分降序</option>
+      <option value="price_asc">价格升序</option>
+      <option value="price_desc">价格降序</option>
+      <option value="sales_desc">销量降序</option>
     </select>
   </div>
 
@@ -211,12 +238,16 @@ a:hover { text-decoration: underline; }
     <table>
       <thead>
         <tr>
-          <th style="width:36%">商品名</th>
-          <th style="width:8%">平台</th>
-          <th style="width:10%">价格</th>
-          <th style="width:10%">销量</th>
-          <th style="width:10%">价值</th>
-          <th style="width:26%">链接</th>
+          <th style="width:50px">图</th>
+          <th style="width:28%">商品名</th>
+          <th style="width:6%">平台</th>
+          <th style="width:12%">价格</th>
+          <th style="width:7%">销量</th>
+          <th style="width:10%">店铺</th>
+          <th style="width:8%">品牌</th>
+          <th style="width:8%">发货地</th>
+          <th style="width:7%">价值</th>
+          <th style="width:5%">链接</th>
         </tr>
       </thead>
       <tbody>$table_rows</tbody>
@@ -252,7 +283,6 @@ function _uniqPlatforms(items) {
 function _initPlatformOptions() {
   if (!platformSelect) return;
   const plats = _uniqPlatforms(allProducts);
-  // keep the "全部" option, add platform-specific ones
   const existing = plats.filter(v => !platformSelect.querySelector(`option[value="${_escapeHtml(v)}"]`));
   existing.forEach(p => {
     const opt = document.createElement("option");
@@ -284,6 +314,7 @@ function _applyFilters() {
   const mode = String(sortBy?.value||"");
   items = items.slice();
   if (mode==="price_asc") items.sort((a,b)=>Number(a?.price??Infinity)-Number(b?.price??Infinity));
+  if (mode==="price_desc") items.sort((a,b)=>Number(b?.price??-Infinity)-Number(a?.price??-Infinity));
   if (mode==="sales_desc") items.sort((a,b)=>Number(b?.sales??-Infinity)-Number(a?.sales??-Infinity));
   if (mode==="score_desc") items.sort((a,b)=>Number(b?.score??-Infinity)-Number(a?.score??-Infinity));
   return items;
@@ -300,13 +331,36 @@ function _renderTable(items) {
   tbody.innerHTML = items.map(p => {
     const title = _escapeHtml(p?.title??"");
     const platform = _escapeHtml(p?.platform??"");
-    const price = _escapeHtml(p?.price??"");
+    const price = Number(p?.price??0).toFixed(2);
+    const orgPrice = p?.orginal_price ? Number(p.orginal_price).toFixed(2) : null;
+    const discRate = p?.discount_rate;
     const sales = _escapeHtml(p?.sales??"");
+    const shopName = _escapeHtml(p?.shop_name??"");
+    const brand = _escapeHtml(p?.brand??"");
+    const location = _escapeHtml(p?.location??"");
     const vt = String(p?.value_tag??"");
     const tagCell = vt ? `<span class="pill ${_pillClass(vt)}">${_escapeHtml(vt)}</span>` : "";
     const url = String(p?.url??"");
-    const urlCell = url ? `<a href="${_escapeHtml(url)}" target="_blank">${_escapeHtml(url)}</a>` : "";
-    return `<tr><td>${title}</td><td>${platform}</td><td class="num">${price}</td><td class="num">${sales}</td><td>${tagCell}</td><td style="font-size:12px">${urlCell}</td></tr>`;
+    const urlCell = url ? `<a href="${_escapeHtml(url)}" target="_blank">链接</a>` : "";
+    const img = p?.img_url ? `<img src="${_escapeHtml(p.img_url)}" class="thumb" loading="lazy" />` : "";
+
+    let priceCell = `<span class="price-now">¥${price}</span>`;
+    if (orgPrice && discRate > 0) {
+      priceCell += `<del class="price-orig">¥${orgPrice}</del><span class="discount-badge">-${discRate}%</span>`;
+    }
+
+    return `<tr>`
+      +`<td class="cell-img">${img}</td>`
+      +`<td>${title}</td>`
+      +`<td>${platform}</td>`
+      +`<td class="num">${priceCell}</td>`
+      +`<td class="num">${sales}</td>`
+      +`<td>${shopName}</td>`
+      +`<td>${brand}</td>`
+      +`<td>${location}</td>`
+      +`<td>${tagCell}</td>`
+      +`<td class="cell-link">${urlCell}</td>`
+      +`</tr>`;
   }).join("");
 }
 
@@ -407,7 +461,64 @@ function _updateChartTopN(items) {
   } catch(e) { console.warn(e); }
 }
 
-// ====== Chart 3: 价格集中在什么范围？ ======
+// ====== Chart 3: 发货地分布 ======
+function _updateChartLocation(items) {
+  const canvas = $("chart-location");
+  if (!canvas) return;
+  const byLoc = new Map();
+  for (const p of items) {
+    const loc = String(p?.location??"").trim();
+    if (!loc) continue;
+    // extract province (first 2 chars)
+    const province = loc.length > 2 ? loc.slice(0, 2) : loc;
+    byLoc.set(province, (byLoc.get(province) || 0) + 1);
+  }
+  if (!byLoc.size) {
+    const ctx = canvas.getContext("2d");
+    if (window._cl) window._cl.destroy();
+    try {
+      window._cl = new Chart(ctx, {
+        type: "bar",
+        data: { labels: ["暂无数据"], datasets: [{ data: [0], backgroundColor: "#e8e4de", borderRadius: 3 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { title: { display: true, text: "发货地分布", font: { size: 14, weight: "600" }, color: "#1a1a2e" } },
+          scales: { x: { grid: { display: false } }, y: { display: false } }
+        }
+      });
+    } catch(e) {}
+    return;
+  }
+  const sorted = Array.from(byLoc.entries()).sort((a,b) => b[1] - a[1]);
+  const labels = sorted.map(e => e[0]);
+  const counts = sorted.map(e => e[1]);
+  const colors = labels.map((_, i) => _CHART_COLORS[i % _CHART_COLORS.length] + "cc");
+  const ctx = canvas.getContext("2d");
+  if (window._cl) window._cl.destroy();
+  try {
+    window._cl = new Chart(ctx, {
+      type: "bar",
+      data: { labels, datasets: [{ label: "商品数", data: counts, backgroundColor: colors, borderRadius: 3 }] },
+      options: {
+        indexAxis: "y", responsive: true, maintainAspectRatio: false,
+        plugins: {
+          title: { display: true, text: "发货地分布", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
+            callbacks: { label: ctx => ctx.parsed.x + " 件商品" }
+          }
+        },
+        scales: {
+          x: { title: { display: true, text: "商品数量", font: { size: 11 } }, beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#f0ece7" } },
+          y: { grid: { display: false } }
+        }
+      }
+    });
+  } catch(e) { console.warn(e); }
+}
+
+// ====== Chart 4: 价格集中在什么范围？ ======
 function _updateChartTrend(items) {
   const canvas = $("chart-trend");
   if (!canvas) return;
@@ -435,7 +546,6 @@ function _updateChartTrend(items) {
     return;
   }
 
-  // use nice round-number bins
   const _niceStep = r => { const s=r/10, m=Math.pow(10,Math.floor(Math.log10(s||1))), n=s/m; return n<=1?m:n<=2?2*m:n<=5?5*m:10*m; };
   const step = Math.max(1, _niceStep(range));
   const lo = Math.floor(minP / step) * step;
@@ -482,7 +592,7 @@ function _updateChartTrend(items) {
   } catch(e) { console.warn(e); }
 }
 
-function _updateAll(filtered) { _updateChartDist(filtered); _updateChartTopN(filtered); _updateChartTrend(filtered); }
+function _updateAll(filtered) { _updateChartDist(filtered); _updateChartTopN(filtered); _updateChartLocation(filtered); _updateChartTrend(filtered); }
 window.pricebotOnFilterChange = _updateAll;
 
 function _update() {
