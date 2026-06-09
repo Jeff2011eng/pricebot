@@ -9,3 +9,4 @@ pricebot.egg-info/
 out/
 out-v2/
 reports/
+.vercel

@@ -3,35 +3,35 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>比价工具</title>
+<title>ShopLens — 智能选品</title>
 <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
 <div id="app">
   <aside class="sidebar">
     <div class="sidebar-header">
-      <div class="sidebar-header-left">
-        <h1>比价工具</h1>
-        <span class="badge" id="health-badge">●</span>
+      <div class="sidebar-brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        <h1>ShopLens</h1>
+        <span class="badge" id="health-badge" aria-label="服务状态">&#9679;</span>
       </div>
-      <div class="sidebar-header-right">
-        <button class="icon-btn" id="theme-btn" title="切换主题">☾</button>
-      </div>
+      <button class="icon-btn" id="theme-btn" title="切换主题" aria-label="切换深色/浅色主题">
+        <svg id="theme-icon-dark" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="theme-icon-light" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
     </div>
 
     <form id="run-form" class="search-box">
       <div class="search-row">
-        <input id="keyword" type="text" required placeholder="搜商品，如 男士休闲裤" autocomplete="off" />
+        <input id="keyword" type="text" required placeholder="搜商品，如 男士休闲裤" autocomplete="off" aria-label="搜索关键词" />
         <button id="run-btn" type="submit">搜索</button>
       </div>
-      <div class="filter-row">
-        <select id="platform-select">
-          <option value="all">全部平台</option>
-          <option value="taobao">淘宝</option>
-          <option value="1688">1688</option>
-        </select>
+      <div class="platform-checks" id="platform-btns">
+        <label class="plat-check"><input type="checkbox" value="all" checked class="plat-all" /><span class="plat-check-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>全部</label>
+        <label class="plat-check"><input type="checkbox" value="taobao" checked /><span class="plat-check-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>淘宝</label>
+        <label class="plat-check"><input type="checkbox" value="1688" checked /><span class="plat-check-box"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>1688</label>
       </div>
-      <div id="run-hint" class="hint"></div>
+      <div id="run-hint" class="hint" role="alert"></div>
 
       <details class="params-details" open>
         <summary class="params-summary">高级参数</summary>
@@ -39,9 +39,9 @@
           <div class="param-row">
             <span class="slider-label">价格区间</span>
             <div class="price-range">
-              <input type="number" id="param-start-price" placeholder="最低" min="0" />
+              <input type="number" id="param-start-price" placeholder="最低" min="0" aria-label="最低价格" />
               <span class="price-sep">~</span>
-              <input type="number" id="param-end-price" placeholder="最高" min="0" />
+              <input type="number" id="param-end-price" placeholder="最高" min="0" aria-label="最高价格" />
             </div>
           </div>
           <label class="select-field">
@@ -107,14 +107,16 @@
 
   <main class="main-panel">
     <div id="welcome" class="welcome">
-      <div class="welcome-icon">◉</div>
-      <h2>比价工具</h2>
-      <p>输入关键词搜索淘宝和 1688 的商品价格</p>
-      <p class="welcome-hint">左侧输入关键词，点击「搜索」开始比价</p>
+      <div class="welcome-icon">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary)"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+      <h2>ShopLens</h2>
+      <p>跨平台商品搜索与智能分析，帮你找到最值得买的商品</p>
+      <p class="welcome-hint">输入关键词，同时搜索淘宝和 1688，生成分析报告</p>
     </div>
-    <iframe id="report-frame" class="report-frame hidden" sandbox="allow-scripts"></iframe>
+    <iframe id="report-frame" class="report-frame hidden" sandbox="allow-scripts" title="比价报告"></iframe>
   </main>
 </div>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=3"></script>
 </body>
 </html>

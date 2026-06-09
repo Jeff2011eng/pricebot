@@ -146,7 +146,7 @@ def render_report_html(keyword: str, products: Iterable[Any], trend_points: Iter
         )
     trend_points_list = list(trend_points)
     trend_norm = _normalize_trend_points(trend_points_list)
-    generated_at = datetime.now(timezone.utc).astimezone().replace(microsecond=0).isoformat()
+    generated_at = datetime.now(timezone.utc).astimezone().replace(microsecond=0).strftime("%Y-%m-%d %H:%M:%S")
     data_pricebot_json = json.dumps(
         {"products": products_rows, "trend_points": trend_points_list},
         ensure_ascii=False,

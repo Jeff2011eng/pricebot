@@ -3,21 +3,26 @@ const $ = id => document.getElementById(id);
 // ---- Theme ----
 function initTheme() {
   const btn = $("theme-btn");
-  const stored = localStorage.getItem("pricebot-theme") || "light";
+  const stored = localStorage.getItem("shoplens-theme") || "light";
   document.documentElement.dataset.theme = stored;
-  btn.textContent = stored === "dark" ? "☀" : "☾";
+  _syncThemeIcon(stored);
   btn.addEventListener("click", () => {
     const cur = document.documentElement.dataset.theme;
     const next = cur === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    localStorage.setItem("pricebot-theme", next);
-    btn.textContent = next === "dark" ? "☀" : "☾";
-    // notify report iframe of theme change
+    localStorage.setItem("shoplens-theme", next);
+    _syncThemeIcon(next);
     const frame = $("report-frame");
-    if (frame && frame.contentWindow) {
+    if (frame?.contentWindow) {
       frame.contentWindow.postMessage({ type: "set-theme", theme: next }, "*");
     }
   });
+}
+function _syncThemeIcon(theme) {
+  const dark = $("theme-icon-dark");
+  const light = $("theme-icon-light");
+  if (dark) dark.style.display = theme === "dark" ? "none" : "";
+  if (light) light.style.display = theme === "dark" ? "" : "none";
 }
 
 // ---- Sliders ----
@@ -29,9 +34,7 @@ function initSliders() {
     if (!el) return;
     const display = $(pv[id]);
     if (display) display.textContent = el.value;
-    el.addEventListener("input", () => {
-      if (display) display.textContent = el.value;
-    });
+    el.addEventListener("input", () => { if (display) display.textContent = el.value; });
   });
 }
 
@@ -46,20 +49,32 @@ async function checkHealth() {
 }
 
 // ---- History ----
+function _formatTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 async function loadHistory() {
   const list = $("history-list");
   const count = $("history-count");
   try {
     const r = await fetch("/api/runs");
     const runs = await r.json();
-    count.textContent = runs.length + "份";
+    count.textContent = runs.length + " 份";
     if (!runs.length) {
       list.innerHTML = '<div class="history-empty">暂无报告</div>';
       return;
     }
-    list.innerHTML = runs.map((run, i) =>
-      `<div class="history-item" data-url="${run.report_url}" data-idx="${i}">${run.keyword}</div>`
-    ).join("");
+    list.innerHTML = runs.map((run, i) => {
+      const time = _formatTime(run.created_at);
+      return `<div class="history-item" data-url="${run.report_url}" data-idx="${i}">
+        <div class="history-kw">${run.keyword}</div>
+        ${time ? `<div class="history-time">${time}</div>` : ""}
+      </div>`;
+    }).join("");
     list.querySelectorAll(".history-item").forEach(el => {
       el.addEventListener("click", () => {
         list.querySelectorAll(".history-item").forEach(e => e.classList.remove("active"));
@@ -78,7 +93,6 @@ function showReport(url) {
   const theme = document.documentElement.dataset.theme || "light";
   const sep = url.indexOf("?") === -1 ? "?" : "&";
   frame.src = url + sep + "theme=" + theme;
-  // also send theme via postMessage after load
   frame.onload = function() {
     try { frame.contentWindow.postMessage({ type: "set-theme", theme: theme }, "*"); } catch(e) {}
   };
@@ -96,21 +110,29 @@ async function runJob(payload) {
 }
 
 async function pollJob(jobId, signal) {
+  localStorage.setItem("shoplens-pending", jobId);
   setProgress(true, "搜索中...");
+  let notFound = 0;
   while (!signal.aborted) {
-    const r = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
-    const data = await r.json();
-    if (data.status === "success") {
-      setProgress(false);
-      loadHistory();
-      setTimeout(() => showReport(data.report_url), 300);
-      return;
-    }
-    if (data.status === "error") {
-      setProgress(false, "搜索失败: " + (data.error || "未知错误"));
-      setTimeout(() => setProgress(false), 3000);
-      return;
-    }
+    try {
+      const r = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
+      if (r.status === 404) {
+        notFound++;
+        if (notFound >= 3) { localStorage.removeItem("shoplens-pending"); setProgress(false); return; }
+        await new Promise(res => setTimeout(res, 1000)); continue;
+      }
+      notFound = 0;
+      const data = await r.json();
+      if (data.status === "success") {
+        localStorage.removeItem("shoplens-pending"); setProgress(false);
+        loadHistory(); setTimeout(() => showReport(data.report_url), 300); return;
+      }
+      if (data.status === "error") {
+        localStorage.removeItem("shoplens-pending");
+        setProgress(false, "搜索失败: " + (data.error || "未知错误"));
+        setTimeout(() => setProgress(false), 3000); return;
+      }
+    } catch { /* network error, keep trying */ }
     await new Promise(r => setTimeout(r, 800));
   }
 }
@@ -131,8 +153,20 @@ function initForm() {
   const btn = $("run-btn");
   const hint = $("run-hint");
   const kw = $("keyword");
-  const platSel = $("platform-select");
+  const platBtns = $("platform-btns");
   let controller = null;
+
+  // platform checkbox linkage
+  const allCb = platBtns.querySelector('.plat-all');
+  const platCbs = platBtns.querySelectorAll('input[type="checkbox"]:not(.plat-all)');
+  allCb.addEventListener("change", () => {
+    platCbs.forEach(cb => { cb.checked = allCb.checked; });
+  });
+  platCbs.forEach(cb => {
+    cb.addEventListener("change", () => {
+      allCb.checked = Array.from(platCbs).every(c => c.checked);
+    });
+  });
 
   form.addEventListener("submit", async ev => {
     ev.preventDefault();
@@ -143,38 +177,27 @@ function initForm() {
     const keyword = kw.value.trim();
     if (!keyword) { hint.textContent = "请输入关键词"; return; }
 
-    let platforms;
-    const sel = platSel.value;
-    if (sel === "all") platforms = "taobao,1688";
-    else platforms = sel;
+    const checkedPlatforms = Array.from(
+      platBtns.querySelectorAll('input[type="checkbox"]:checked:not(.plat-all)')
+    ).map(cb => cb.value);
+    if (!checkedPlatforms.length) { hint.textContent = "请至少选择一个平台"; return; }
+    const platforms = checkedPlatforms.join(",");
 
     const f = id => parseFloat($(id)?.value) ?? undefined;
-    const payload = {
-      keyword,
-      platforms,
-      limit: f("param-limit") || 60,
-      jaccard_threshold: f("param-jaccard") ?? 0.55,
-    };
+    const payload = { keyword, platforms, limit: f("param-limit") || 60, jaccard_threshold: f("param-jaccard") ?? 0.55 };
     const wp = f("param-w-price"), ws = f("param-w-sales"), wr = f("param-w-rating");
     if (wp !== undefined) payload.w_price = wp;
     if (ws !== undefined) payload.w_sales = ws;
     if (wr !== undefined) payload.w_rating = wr;
-
-    // new search params
-    const startPrice = f("param-start-price");
-    const endPrice = f("param-end-price");
+    const startPrice = f("param-start-price"), endPrice = f("param-end-price");
     if (startPrice) payload.start_price = startPrice;
     if (endPrice) payload.end_price = endPrice;
-
     const sortVal = $("param-sort")?.value;
     if (sortVal) payload.sort = sortVal;
-
     const shopType = $("param-shop-type")?.value;
     if (shopType && shopType !== "all") payload.shop_type_filter = shopType;
-
     const minDiscount = f("param-min-discount");
     if (minDiscount) payload.min_discount = minDiscount;
-
     const locationFilter = $("param-location-filter")?.value?.trim();
     if (locationFilter) payload.location_filter = locationFilter;
 
@@ -190,8 +213,16 @@ function initForm() {
   });
 }
 
+// ---- Init ----
 initTheme();
 initSliders();
+initForm();
 checkHealth();
 loadHistory();
-initForm();
+
+// resume pending job after refresh
+const _pending = localStorage.getItem("shoplens-pending");
+if (_pending) {
+  const ctrl = new AbortController();
+  pollJob(_pending, ctrl.signal);
+}

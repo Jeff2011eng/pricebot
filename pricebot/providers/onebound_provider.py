@@ -142,6 +142,9 @@ def parse_search_item(
         _pick_first(raw, ["orginal_price", "original_price", "reserve_price"])
     )
 
+    # try to get location from search results (1688 often has "area")
+    location = _coerce_str(_pick_first(raw, ["location", "area", "item_location", "send_address"]))
+
     return Product(
         platform=platform,
         keyword=keyword,
@@ -155,6 +158,7 @@ def parse_search_item(
         raw_id=raw_id,
         captured_at=captured_at,
         orginal_price=orginal_price,
+        location=location or None,
     )
 
 

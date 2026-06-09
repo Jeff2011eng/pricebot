@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import threading
 import uuid
@@ -105,6 +106,7 @@ def _run_job(job_id: str, req: RunRequest) -> None:
     out_dir = (_reports_root / job_id).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     db_path = out_dir / "pricebot.db"
+    created_at = _utc_now()
     try:
         platforms = _parse_platforms(req.platforms)
         config = PipelineConfig(
@@ -125,6 +127,10 @@ def _run_job(job_id: str, req: RunRequest) -> None:
         )
         run_pipeline(req.keyword, config)
         report_url = f"/reports/{job_id}/report.html"
+        (out_dir / "meta.json").write_text(
+            json.dumps({"keyword": req.keyword, "created_at": created_at}, ensure_ascii=False),
+            encoding="utf-8",
+        )
         _update_job(job_id, status="success", finished_at=_utc_now(), report_url=report_url)
     except Exception as e:
         _update_job(job_id, status="error", finished_at=_utc_now(), error=f"{type(e).__name__}: {e}")
@@ -147,22 +153,41 @@ def api_list_runs() -> list[dict[str, str]]:
         if not report_file.exists():
             continue
         keyword = entry.name[:12]
-        try:
-            html = report_file.read_text("utf-8", errors="replace")
-            start = html.find("<h1>")
-            if start != -1:
-                end = html.find("</h1>", start)
-                if end != -1:
-                    kw = html[start + 4 : end].strip()
-                    if kw:
-                        keyword = kw
-        except Exception:
-            pass
+        created_at = ""
+        meta_file = entry / "meta.json"
+        if meta_file.exists():
+            try:
+                meta = json.loads(meta_file.read_text("utf-8"))
+                keyword = meta.get("keyword") or keyword
+                created_at = meta.get("created_at", "")
+            except Exception:
+                pass
+        if not created_at:
+            try:
+                created_at = datetime.fromtimestamp(
+                    report_file.stat().st_mtime, tz=timezone.utc
+                ).strftime("%Y-%m-%dT%H:%M:%S+00:00")
+            except Exception:
+                pass
+        if not keyword or keyword == entry.name[:12]:
+            try:
+                html = report_file.read_text("utf-8", errors="replace")
+                start = html.find("<h1>")
+                if start != -1:
+                    end = html.find("</h1>", start)
+                    if end != -1:
+                        kw = html[start + 4 : end].strip()
+                        if kw:
+                            keyword = kw
+            except Exception:
+                pass
         runs.append({
             "id": entry.name,
             "keyword": keyword,
+            "created_at": created_at,
             "report_url": f"/reports/{entry.name}/report.html",
         })
+    runs.sort(key=lambda r: r.get("created_at") or "", reverse=True)
     return runs
 
 @app.post("/api/run", response_model=RunResponse)

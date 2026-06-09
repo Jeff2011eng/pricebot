@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>$keyword — 比价报告</title>
+<title>$keyword — ShopLens 报告</title>
 <script>
 (function(){
   var m = location.search.match(/[?&]theme=([^&]+)/);
@@ -18,190 +18,142 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <style>
 :root, [data-theme="light"] {
-  --bg: #f5f2ed;
-  --surface: #ffffff;
-  --text: #1a1a2e;
-  --muted: #8b8580;
-  --border: #e8e4de;
-  --primary: #1e3a5f;
-  --accent: #c0764c;
-  --tag-rec: #2b7a4b;
-  --tag-good: #b8863c;
-  --tag-avg: #8b8580;
-  --shadow: 0 2px 12px rgba(0,0,0,0.06);
-  --price-orig: #b0aaa4;
-  --discount-bg: #fef3e0;
-  --discount-text: #c0764c;
+  --bg: #F0F4F8; --surface: #FFFFFF; --text: #0F172A; --text-secondary: #475569;
+  --muted: #94A3B8; --border: #E2E8F0; --primary: #1E40AF; --primary-light: #DBEAFE;
+  --accent: #F59E0B; --tag-rec: #059669; --tag-rec-bg: #D1FAE5;
+  --tag-good: #D97706; --tag-good-bg: #FEF3C7;
+  --tag-avg: #6B7280; --tag-avg-bg: #F3F4F6;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --price-orig: #94A3B8; --discount-bg: #FEF3C7; --discount-text: #D97706;
+  --chart-grid: #F1F5F9; --chart-text: #64748B;
 }
 [data-theme="dark"] {
-  --bg: #1a1a20;
-  --surface: #22222a;
-  --text: #e4e4e7;
-  --muted: #8b8b95;
-  --border: #33333d;
-  --primary: #4a7db5;
-  --accent: #d4895e;
-  --tag-rec: #3c9a5e;
-  --tag-good: #d4a84b;
-  --tag-avg: #6b6b75;
-  --shadow: 0 2px 12px rgba(0,0,0,0.3);
-  --price-orig: #6b6b75;
-  --discount-bg: #3a2a1a;
-  --discount-text: #d4895e;
+  --bg: #0F172A; --surface: #1E293B; --text: #F1F5F9; --text-secondary: #CBD5E1;
+  --muted: #64748B; --border: #334155; --primary: #3B82F6; --primary-light: #1E3A5F;
+  --accent: #FBBF24; --tag-rec: #34D399; --tag-rec-bg: #064E3B;
+  --tag-good: #FBBF24; --tag-good-bg: #78350F;
+  --tag-avg: #9CA3AF; --tag-avg-bg: #374151;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  --price-orig: #64748B; --discount-bg: #78350F; --discount-text: #FBBF24;
+  --chart-grid: #1E293B; --chart-text: #94A3B8;
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+html { font-size: 14px; -webkit-font-smoothing: antialiased; }
 body {
-  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.5;
-  min-height: 100vh;
+  font-family: -apple-system, "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh;
 }
-.page { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
+.page { padding: 24px 28px; }
 
 /* header */
-.report-header {
-  margin-bottom: 28px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-}
-.report-header h1 {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-  color: var(--primary);
-  margin-bottom: 4px;
-}
-.report-header .meta {
-  font-size: 13px;
-  color: var(--muted);
-}
+.report-header { margin-bottom: 24px; }
+.report-header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; color: var(--primary); margin-bottom: 2px; }
+.report-header .meta { font-size: 12px; color: var(--muted); font-weight: 500; }
 
-/* charts grid */
-.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+/* charts */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
 .chart-card {
-  background: var(--surface);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  padding: 20px;
-  animation: fadeUp 0.5s ease both;
+  background: var(--surface); border-radius: 12px; border: 1px solid var(--border);
+  box-shadow: var(--shadow); padding: 16px;
+  animation: fadeUp 0.4s ease both;
 }
 .chart-card:nth-child(1) { animation-delay: 0.05s; }
-.chart-card:nth-child(2) { animation-delay: 0.12s; }
-.chart-card:nth-child(3) { animation-delay: 0.2s; }
-.chart-card:nth-child(4) { animation-delay: 0.28s; }
+.chart-card:nth-child(2) { animation-delay: 0.10s; }
+.chart-card:nth-child(3) { animation-delay: 0.15s; }
+.chart-card:nth-child(4) { animation-delay: 0.20s; }
+.chart-card:nth-child(5) { animation-delay: 0.25s; }
+.chart-card:nth-child(6) { animation-delay: 0.30s; }
+.chart-card:nth-child(7) { animation-delay: 0.35s; }
 .chart-card canvas { width: 100% !important; height: 280px !important; display: block; }
 .chart-wide { grid-column: 1 / -1; }
-.chart-wide canvas { height: 300px !important; }
+.chart-wide canvas { height: 260px !important; }
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 /* filters */
 .filters-card {
-  background: var(--surface);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  padding: 16px 20px;
-  margin-bottom: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: center;
+  background: var(--surface); border-radius: 12px; border: 1px solid var(--border);
+  box-shadow: var(--shadow); padding: 12px 16px; margin-bottom: 16px;
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
 }
-.filters-card .filter-label { font-size: 13px; color: var(--muted); }
+.filters-card .filter-label { font-size: 12px; color: var(--muted); font-weight: 500; }
 .filters-card select {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 13px;
-  background: var(--surface);
-  color: var(--text);
-  outline: none;
-  min-width: 120px;
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  font-size: 12px; background: var(--surface); color: var(--text); outline: none; min-width: 100px;
 }
-.filters-card select:focus { border-color: var(--accent); }
+.filters-card select:focus { border-color: var(--primary); }
 .filters-card .checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  cursor: pointer;
-  user-select: none;
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 12px; cursor: pointer; user-select: none;
 }
-.filters-card input[type="checkbox"] {
-  width: 16px; height: 16px;
-  accent-color: var(--accent);
+.filters-card input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--primary); }
+.chart-filter-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--primary-light); color: var(--primary);
+  padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+  margin-left: auto;
 }
+.chart-filter-tag button {
+  background: none; border: none; color: var(--primary); cursor: pointer;
+  font-size: 16px; line-height: 1; padding: 0; opacity: 0.6;
+}
+.chart-filter-tag button:hover { opacity: 1; }
 
 /* table */
 .table-wrap {
-  background: var(--surface);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  overflow: hidden;
+  background: var(--surface); border-radius: 12px; border: 1px solid var(--border);
+  box-shadow: var(--shadow); overflow: hidden;
 }
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
 thead th {
-  text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  padding: 12px 10px;
-  white-space: nowrap;
-  letter-spacing: 0.3px;
+  text-align: left; font-size: 11px; font-weight: 600; color: var(--muted);
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 10px; white-space: nowrap; letter-spacing: 0.3px; text-transform: uppercase;
 }
 tbody td {
-  border-bottom: 1px solid var(--border);
-  padding: 10px;
-  vertical-align: middle;
+  border-bottom: 1px solid var(--border); padding: 8px 10px; vertical-align: middle;
 }
 tbody tr:last-child td { border-bottom: none; }
 tbody tr:hover { background: var(--bg); }
-a { color: var(--accent); text-decoration: none; }
+tbody tr { transition: background 0.12s; }
+a { color: var(--primary); text-decoration: none; font-weight: 500; }
 a:hover { text-decoration: underline; }
-.num { font-variant-numeric: tabular-nums; text-align: right; }
+.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .pill {
-  display: inline-block;
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
+  display: inline-block; font-size: 10px; padding: 2px 8px;
+  border-radius: 6px; font-weight: 600; letter-spacing: 0.2px;
 }
-.pill-rec { background: #e6f4ea; color: var(--tag-rec); }
-.pill-good { background: #fef3e0; color: var(--tag-good); }
-.pill-avg { background: #f0eeeb; color: var(--tag-avg); }
-
-/* thumbnail */
-.cell-img { width: 50px; text-align: center; }
-.thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; }
-
-/* price with discount */
+.pill-rec { background: var(--tag-rec-bg); color: var(--tag-rec); }
+.pill-good { background: var(--tag-good-bg); color: var(--tag-good); }
+.pill-avg { background: var(--tag-avg-bg); color: var(--tag-avg); }
+.cell-img { width: 50px; text-align: center; white-space: nowrap; }
+.thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
 .price-now { font-weight: 600; color: var(--text); }
-.price-orig { font-size: 11px; color: var(--price-orig); margin-left: 4px; }
+.price-orig { font-size: 10px; color: var(--price-orig); margin-left: 4px; }
 .discount-badge {
-  display: inline-block;
-  font-size: 10px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--discount-bg);
-  color: var(--discount-text);
-  margin-left: 4px;
-  font-weight: 500;
+  display: inline-block; font-size: 10px; padding: 1px 5px;
+  border-radius: 4px; background: var(--discount-bg); color: var(--discount-text);
+  margin-left: 4px; font-weight: 600;
 }
-.cell-link { font-size: 12px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell-link { font-size: 11px; text-align: center; white-space: nowrap; }
+
+/* empty state */
+.empty-state {
+  text-align: center; padding: 80px 20px;
+  animation: fadeUp 0.5s ease both;
+}
+.empty-icon { margin-bottom: 16px; color: var(--muted); opacity: 0.5; }
+.empty-title { font-size: 18px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+.empty-hint { font-size: 13px; color: var(--muted); }
 
 @media (max-width: 700px) {
   .page { padding: 16px 12px; }
-  .charts { grid-template-columns: 1fr; gap: 14px; }
+  .charts { grid-template-columns: 1fr; gap: 12px; }
   .chart-card canvas { height: 220px !important; }
-  .chart-wide canvas { height: 260px !important; }
-  .report-header h1 { font-size: 22px; }
+  .chart-wide canvas { height: 240px !important; }
+  .report-header h1 { font-size: 20px; }
 }
 </style>
 </head>
@@ -212,18 +164,27 @@ a:hover { text-decoration: underline; }
     <p class="meta">生成时间：$generated_at</p>
   </div>
 
+  <div id="empty-state" class="empty-state" style="display:none">
+    <div class="empty-icon">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <p class="empty-title">未找到相关商品</p>
+    <p class="empty-hint">换个关键词试试？</p>
+  </div>
+
   <div class="charts">
     <div class="chart-card"><canvas id="chart-dist"></canvas></div>
     <div class="chart-card"><canvas id="chart-topn"></canvas></div>
     <div class="chart-card"><canvas id="chart-location"></canvas></div>
+    <div class="chart-card"><canvas id="chart-brand"></canvas></div>
+    <div class="chart-card"><canvas id="chart-scatter"></canvas></div>
+    <div class="chart-card"><canvas id="chart-platform-sales"></canvas></div>
     <div class="chart-card chart-wide"><canvas id="chart-trend"></canvas></div>
   </div>
 
   <div class="filters-card">
     <span class="filter-label">平台</span>
-    <select id="filter-platform">
-      <option value="all">全部</option>
-    </select>
+    <select id="filter-platform"><option value="all">全部</option></select>
     <label class="checkbox-label"><input type="checkbox" id="filter-recommend" />只看推荐</label>
     <span class="filter-label">排序</span>
     <select id="sort-by">
@@ -232,6 +193,10 @@ a:hover { text-decoration: underline; }
       <option value="price_desc">价格降序</option>
       <option value="sales_desc">销量降序</option>
     </select>
+    <div id="chart-filter-tag" class="chart-filter-tag" style="display:none">
+      <span id="chart-filter-text"></span>
+      <button id="chart-filter-clear" title="清除筛选">&times;</button>
+    </div>
   </div>
 
   <div class="table-wrap">
@@ -241,8 +206,8 @@ a:hover { text-decoration: underline; }
           <th style="width:50px">图</th>
           <th style="width:28%">商品名</th>
           <th style="width:6%">平台</th>
-          <th style="width:12%">价格</th>
-          <th style="width:7%">销量</th>
+          <th style="width:12%;text-align:right">价格</th>
+          <th style="width:7%;text-align:right">销量</th>
           <th style="width:10%">店铺</th>
           <th style="width:8%">品牌</th>
           <th style="width:8%">发货地</th>
@@ -257,11 +222,31 @@ a:hover { text-decoration: underline; }
 
 <script type="application/json" id="data-pricebot">$data_pricebot_json</script>
 <script>
-const _CHART_COLORS = ["#1e3a5f","#2d6a4f","#b8863c","#9c5648","#5b4e77","#3a7d8c","#7a8a4e","#a8604a"];
+/* ====== Chart Color System ====== */
+const C = {
+  blue:   { fill: "#3B82F6", bg: "#DBEAFE", bg2: "#93C5FD" },
+  amber:  { fill: "#F59E0B", bg: "#FEF3C7", bg2: "#FCD34D" },
+  green:  { fill: "#059669", bg: "#D1FAE5", bg2: "#6EE7B7" },
+  violet: { fill: "#7C3AED", bg: "#EDE9FE", bg2: "#C4B5FD" },
+  rose:   { fill: "#E11D48", bg: "#FFE4E6", bg2: "#FDA4AF" },
+  cyan:   { fill: "#0891B2", bg: "#CFFAFE", bg2: "#67E8F9" },
+  slate:  { fill: "#475569", bg: "#F1F5F9", bg2: "#CBD5E1" },
+};
+const _PAL = [C.blue, C.amber, C.green, C.violet, C.rose, C.cyan, C.slate];
 
-function _escapeHtml(s) {
-  return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
-}
+function _chartFont() { return { family: "-apple-system, Inter, sans-serif", size: 11, weight: "500" }; }
+function _chartTitleFont() { return { family: "-apple-system, Inter, sans-serif", size: 13, weight: "600" }; }
+function _gridColor() { return getComputedStyle(document.documentElement).getPropertyValue("--chart-grid").trim() || "#F1F5F9"; }
+function _textColor() { return getComputedStyle(document.documentElement).getPropertyValue("--chart-text").trim() || "#64748B"; }
+function _titleColor() { return getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#0F172A"; }
+
+const _tooltipStyle = {
+  backgroundColor: "#0F172A", titleColor: "#F1F5F9", bodyColor: "#CBD5E1",
+  borderColor: "#334155", borderWidth: 1, cornerRadius: 8, padding: 10,
+  titleFont: { weight: "600" },
+};
+
+function _escapeHtml(s) { return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 
 const $ = id => document.getElementById(id);
 const dataEl = $("data-pricebot");
@@ -274,30 +259,42 @@ const recommendOnly = $("filter-recommend");
 const sortBy = $("sort-by");
 const tbody = document.querySelector("table tbody");
 
+/* ====== Chart Click Filter ====== */
+const _chartFilter = { type: null, value: null, label: null };
+function _setChartFilter(type, value, label) {
+  if (_chartFilter.type === type && _chartFilter.value === value) { _chartFilter.type = null; _chartFilter.value = null; _chartFilter.label = null; }
+  else { _chartFilter.type = type; _chartFilter.value = value; _chartFilter.label = label; }
+  const tag = $("chart-filter-tag"), txt = $("chart-filter-text");
+  if (_chartFilter.type) { tag.style.display = ""; txt.textContent = _chartFilter.label; }
+  else { tag.style.display = "none"; }
+  _update();
+}
+function _clearChartFilter() {
+  _chartFilter.type = null; _chartFilter.value = null; _chartFilter.label = null;
+  $("chart-filter-tag").style.display = "none";
+  _update();
+}
+
 function _uniqPlatforms(items) {
   const s = new Set();
   for (const p of items) s.add(String(p?.platform??""));
   return Array.from(s).filter(Boolean).sort();
 }
-
 function _initPlatformOptions() {
   if (!platformSelect) return;
   const plats = _uniqPlatforms(allProducts);
-  const existing = plats.filter(v => !platformSelect.querySelector(`option[value="${_escapeHtml(v)}"]`));
-  existing.forEach(p => {
+  plats.forEach(p => {
     const opt = document.createElement("option");
-    opt.value = p; opt.textContent = p;
+    opt.value = p; opt.textContent = p === "taobao" ? "淘宝" : p === "1688" ? "1688" : p;
     platformSelect.appendChild(opt);
   });
   platformSelect.addEventListener("change", _update);
 }
-
 function _selectedPlatforms() {
   if (!platformSelect) return [];
   const v = platformSelect.value;
   return v === "all" ? [] : [v];
 }
-
 function _applyFilters() {
   const selected = _selectedPlatforms();
   const selectedSet = selected.length ? new Set(selected) : null;
@@ -305,10 +302,13 @@ function _applyFilters() {
   let items = allProducts.filter(p => {
     const plat = String(p?.platform??"");
     if (selectedSet && !selectedSet.has(plat)) return false;
-    if (onlyRec) {
-      const vt = String(p?.value_tag??"");
-      if (vt !== "推荐" && vt !== "性价比高") return false;
-    }
+    if (onlyRec) { const vt = String(p?.value_tag??""); if (vt !== "推荐" && vt !== "性价比高") return false; }
+    // chart click filter
+    if (_chartFilter.type === "platform" && plat !== _chartFilter.value) return false;
+    if (_chartFilter.type === "location") { const loc = String(p?.location??"").trim(); const prov = loc.length > 2 ? loc.slice(0,2) : loc; if (prov !== _chartFilter.value) return false; }
+    if (_chartFilter.type === "brand" && String(p?.brand??"").trim() !== _chartFilter.value) return false;
+    if (_chartFilter.type === "priceRange") { const pr = Number(p?.price??NaN); if (!Number.isFinite(pr) || pr < _chartFilter.value[0] || pr >= _chartFilter.value[1]) return false; }
+    if (_chartFilter.type === "product" && p !== _chartFilter.value) return false;
     return true;
   });
   const mode = String(sortBy?.value||"");
@@ -319,289 +319,197 @@ function _applyFilters() {
   if (mode==="score_desc") items.sort((a,b)=>Number(b?.score??-Infinity)-Number(a?.score??-Infinity));
   return items;
 }
-
 function _pillClass(tag) {
   if (tag==="推荐") return "pill-rec";
   if (tag==="性价比高") return "pill-good";
   return "pill-avg";
 }
-
 function _renderTable(items) {
   if (!tbody) return;
   tbody.innerHTML = items.map(p => {
-    const title = _escapeHtml(p?.title??"");
-    const platform = _escapeHtml(p?.platform??"");
-    const price = Number(p?.price??0).toFixed(2);
-    const orgPrice = p?.orginal_price ? Number(p.orginal_price).toFixed(2) : null;
-    const discRate = p?.discount_rate;
-    const sales = _escapeHtml(p?.sales??"");
-    const shopName = _escapeHtml(p?.shop_name??"");
-    const brand = _escapeHtml(p?.brand??"");
-    const location = _escapeHtml(p?.location??"");
-    const vt = String(p?.value_tag??"");
-    const tagCell = vt ? `<span class="pill ${_pillClass(vt)}">${_escapeHtml(vt)}</span>` : "";
-    const url = String(p?.url??"");
-    const urlCell = url ? `<a href="${_escapeHtml(url)}" target="_blank">链接</a>` : "";
-    const img = p?.img_url ? `<img src="${_escapeHtml(p.img_url)}" class="thumb" loading="lazy" />` : "";
-
-    let priceCell = `<span class="price-now">¥${price}</span>`;
-    if (orgPrice && discRate > 0) {
-      priceCell += `<del class="price-orig">¥${orgPrice}</del><span class="discount-badge">-${discRate}%</span>`;
-    }
-
-    return `<tr>`
-      +`<td class="cell-img">${img}</td>`
-      +`<td>${title}</td>`
-      +`<td>${platform}</td>`
-      +`<td class="num">${priceCell}</td>`
-      +`<td class="num">${sales}</td>`
-      +`<td>${shopName}</td>`
-      +`<td>${brand}</td>`
-      +`<td>${location}</td>`
-      +`<td>${tagCell}</td>`
-      +`<td class="cell-link">${urlCell}</td>`
-      +`</tr>`;
+    const title=_escapeHtml(p?.title??""), platform=_escapeHtml(p?.platform??""),
+      price=Number(p?.price??0).toFixed(2),
+      orgPrice=p?.orgical_price?Number(p.orgical_price).toFixed(2):null,
+      discRate=p?.discount_rate, sales=_escapeHtml(p?.sales??""), shopName=_escapeHtml(p?.shop_name??""),
+      brand=_escapeHtml(p?.brand??""), location=_escapeHtml(p?.location??""), vt=String(p?.value_tag??""),
+      tagCell=vt?`<span class="pill ${_pillClass(vt)}">${_escapeHtml(vt)}</span>`:"",
+      url=String(p?.url??""), urlCell=url?`<a href="${_escapeHtml(url)}" target="_blank">链接</a>`:"",
+      img=p?.img_url?`<img src="${_escapeHtml(p.img_url)}" class="thumb" loading="lazy" />`:"";
+    let priceCell=`<span class="price-now">¥${price}</span>`;
+    if (orgPrice&&discRate>0) priceCell+=`<del class="price-orig">¥${orgPrice}</del><span class="discount-badge">-${discRate}%</span>`;
+    return `<tr>`+`<td class="cell-img">${img}</td>`+`<td>${title}</td>`+`<td>${platform}</td>`
+      +`<td class="num">${priceCell}</td>`+`<td class="num">${sales}</td>`+`<td>${shopName}</td>`
+      +`<td>${brand}</td>`+`<td>${location}</td>`+`<td>${tagCell}</td>`+`<td class="cell-link">${urlCell}</td>`+`</tr>`;
   }).join("");
 }
 
-// ====== Chart 1: 哪个平台更便宜？ ======
+/* ====== Chart 1: 平台价格对比 ====== */
 function _updateChartDist(items) {
-  const canvas = $("chart-dist");
-  if (!canvas) return;
-  const byPlat = new Map();
-  for (const p of items) {
-    const plat = String(p?.platform??""), pr = Number(p?.price??NaN);
-    if (!plat || !Number.isFinite(pr)) continue;
-    if (!byPlat.has(plat)) byPlat.set(plat, []);
-    byPlat.get(plat).push(pr);
-  }
-  const plats = Array.from(byPlat.keys()).sort();
-  if (!plats.length) return;
-  const mins=[], avgs=[], maxs=[], counts=[];
-  for (const pl of plats) {
-    const prices = byPlat.get(pl);
-    mins.push(Math.min(...prices));
-    avgs.push(+(prices.reduce((a,b)=>a+b,0)/prices.length).toFixed(2));
-    maxs.push(Math.max(...prices));
-    counts.push(prices.length);
-  }
-  const ctx = canvas.getContext("2d");
-  if (window._cd) window._cd.destroy();
-  try {
-    window._cd = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels: plats,
-        datasets: [
-          { label: "最低价", data: mins, backgroundColor: "#d4e0ed", borderRadius: 3 },
-          { label: "平均价", data: avgs, backgroundColor: "#1e3a5f", borderRadius: 3 },
-          { label: "最高价", data: maxs, backgroundColor: "#0f1f33", borderRadius: 3 },
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: {
-          title: { display: true, text: "哪个平台更便宜？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 6 } },
-          subtitle: { display: true, text: plats.map((p,i)=>p+" ("+counts[i]+"件)").join(" · "), color: "#8b8580", font: { size: 11 }, padding: { bottom: 10 } },
-          legend: { position: "bottom", labels: { boxWidth: 12, padding: 12, font: { size: 11 }, color: "#555" } },
-          tooltip: {
-            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
-            callbacks: { label: ctx => ctx.dataset.label + ": ¥" + ctx.parsed.y.toFixed(2) }
-          }
-        },
-        scales: {
-          x: { grid: { display: false } },
-          y: { title: { display: true, text: "价格 (¥)", font: { size: 11 } }, beginAtZero: false, grid: { color: "#f0ece7" } }
-        }
-      }
-    });
-  } catch(e) { console.warn(e); }
+  const canvas=$("chart-dist"); if(!canvas) return;
+  const byPlat=new Map();
+  for(const p of items){const pl=String(p?.platform??""),pr=Number(p?.price??NaN);if(!pl||!Number.isFinite(pr))continue;if(!byPlat.has(pl))byPlat.set(pl,[]);byPlat.get(pl).push(pr);}
+  const plats=Array.from(byPlat.keys()).sort();
+  if(!plats.length) return;
+  const mins=[],avgs=[],maxs=[],counts=[];
+  for(const pl of plats){const prices=byPlat.get(pl);mins.push(Math.min(...prices));avgs.push(+(prices.reduce((a,b)=>a+b,0)/prices.length).toFixed(2));maxs.push(Math.max(...prices));counts.push(prices.length);}
+  const labels=plats.map(pl=>pl==="taobao"?"淘宝":pl==="1688"?"1688":pl);
+  const ctx=canvas.getContext("2d");if(window._cd)window._cd.destroy();
+  try{window._cd=new Chart(ctx,{type:"bar",data:{labels,datasets:[
+    {label:"最低价",data:mins,backgroundColor:C.blue.bg,borderRadius:4,barPercentage:0.7},
+    {label:"均价",data:avgs,backgroundColor:C.blue.fill,borderRadius:4,barPercentage:0.7},
+    {label:"最高价",data:maxs,backgroundColor:C.slate.fill,borderRadius:4,barPercentage:0.7},
+  ]},options:{responsive:true,maintainAspectRatio:false,onClick:(evt,els,chart)=>{if(els.length){const i=els[0].index;_setChartFilter("platform",plats[i],"平台: "+labels[i]);}},
+    plugins:{
+    title:{display:true,text:"哪个平台更便宜？",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:4}},
+    subtitle:{display:true,text:labels.map((l,i)=>l+" ("+counts[i]+"件)").join(" · "),color:_textColor(),font:{size:10},padding:{bottom:8}},
+    legend:{position:"bottom",labels:{boxWidth:10,padding:10,font:_chartFont(),color:_textColor()}},
+    tooltip:{..._tooltipStyle,callbacks:{label:ctx=>ctx.dataset.label+": ¥"+ctx.parsed.y.toFixed(2)}}
+  },scales:{x:{grid:{display:false},ticks:{font:_chartFont(),color:_textColor()}},y:{title:{display:true,text:"价格 (¥)",font:{size:10},color:_textColor()},beginAtZero:false,grid:{color:_gridColor()},ticks:{font:{size:10},color:_textColor()}}}}});}catch(e){console.warn(e);}
 }
 
-// ====== Chart 2: 最便宜的是哪个商品？ ======
+/* ====== Chart 2: 最便宜商品 TOP15 ====== */
 function _updateChartTopN(items) {
-  const canvas = $("chart-topn");
-  if (!canvas) return;
-  const ranked = items.filter(p=>Number.isFinite(Number(p?.price??NaN))).slice()
-    .sort((a,b)=>Number(a?.price??Infinity)-Number(b?.price??Infinity)).slice(0,15);
-  if (!ranked.length) return;
-  const labels = ranked.map((p,i) => {
-    const title = String(p?.title??"").slice(0,20);
-    const tag = String(p?.value_tag??"");
-    return title + (tag ? " ["+tag+"]" : "");
-  });
-  const prices = ranked.map(p => Number(p?.price??0));
-  const colors = ranked.map(p => {
-    const all = _uniqPlatforms(allProducts);
-    const idx = Math.max(0, all.indexOf(String(p?.platform??"")));
-    return _CHART_COLORS[idx % _CHART_COLORS.length];
-  });
-  const ctx = canvas.getContext("2d");
-  if (window._ct) window._ct.destroy();
-  try {
-    window._ct = new Chart(ctx, {
-      type: "bar",
-      data: { labels, datasets: [{ data: prices, backgroundColor: colors.map(c=>c+"dd"), borderColor: colors, borderWidth: 1 }] },
-      options: {
-        indexAxis: "y", responsive: true, maintainAspectRatio: false,
-        plugins: {
-          title: { display: true, text: "最便宜的是哪个商品？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
-            callbacks: { label: ctx => "¥" + ctx.parsed.x.toFixed(2) }
-          }
-        },
-        scales: {
-          x: { title: { display: true, text: "价格 (¥)", font: { size: 11 } }, beginAtZero: true, grid: { color: "#f0ece7" } },
-          y: { ticks: { font: { size: 10 } }, grid: { display: false } }
-        }
-      }
-    });
-  } catch(e) { console.warn(e); }
+  const canvas=$("chart-topn"); if(!canvas) return;
+  const ranked=items.filter(p=>Number.isFinite(Number(p?.price??NaN))).slice().sort((a,b)=>Number(a?.price??Infinity)-Number(b?.price??Infinity)).slice(0,15);
+  if(!ranked.length) return;
+  const labels=ranked.map(p=>{const t=String(p?.title??"").slice(0,18);const tag=String(p?.value_tag??"");return t+(tag?" ["+tag+"]":"");});
+  const prices=ranked.map(p=>Number(p?.price??0));
+  const colors=ranked.map((p,i)=>_PAL[i%_PAL.length].fill);
+  const ctx=canvas.getContext("2d");if(window._ct)window._ct.destroy();
+  try{window._ct=new Chart(ctx,{type:"bar",data:{labels,datasets:[{data:prices,backgroundColor:colors.map(c=>c+"cc"),borderColor:colors,borderWidth:1,borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:(evt,els)=>{if(els.length){const p=ranked[els[0].index];_setChartFilter("product",p,"商品: "+String(p?.title??"").slice(0,20));}},plugins:{
+    title:{display:true,text:"最便宜的是哪个商品？",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:6}},
+    legend:{display:false},
+    tooltip:{..._tooltipStyle,callbacks:{label:ctx=>"¥"+ctx.parsed.x.toFixed(2)}}
+  },scales:{x:{title:{display:true,text:"价格 (¥)",font:{size:10},color:_textColor()},beginAtZero:true,grid:{color:_gridColor()},ticks:{font:{size:10},color:_textColor()}},y:{ticks:{font:{size:10},color:_textColor()},grid:{display:false}}}}});}catch(e){console.warn(e);}
 }
 
-// ====== Chart 3: 发货地分布 ======
+/* ====== Chart 3: 发货地分布 ====== */
 function _updateChartLocation(items) {
-  const canvas = $("chart-location");
-  if (!canvas) return;
-  const byLoc = new Map();
-  for (const p of items) {
-    const loc = String(p?.location??"").trim();
-    if (!loc) continue;
-    // extract province (first 2 chars)
-    const province = loc.length > 2 ? loc.slice(0, 2) : loc;
-    byLoc.set(province, (byLoc.get(province) || 0) + 1);
-  }
-  if (!byLoc.size) {
-    const ctx = canvas.getContext("2d");
-    if (window._cl) window._cl.destroy();
-    try {
-      window._cl = new Chart(ctx, {
-        type: "bar",
-        data: { labels: ["暂无数据"], datasets: [{ data: [0], backgroundColor: "#e8e4de", borderRadius: 3 }] },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { title: { display: true, text: "发货地分布", font: { size: 14, weight: "600" }, color: "#1a1a2e" } },
-          scales: { x: { grid: { display: false } }, y: { display: false } }
-        }
-      });
-    } catch(e) {}
-    return;
-  }
-  const sorted = Array.from(byLoc.entries()).sort((a,b) => b[1] - a[1]);
-  const labels = sorted.map(e => e[0]);
-  const counts = sorted.map(e => e[1]);
-  const colors = labels.map((_, i) => _CHART_COLORS[i % _CHART_COLORS.length] + "cc");
-  const ctx = canvas.getContext("2d");
-  if (window._cl) window._cl.destroy();
-  try {
-    window._cl = new Chart(ctx, {
-      type: "bar",
-      data: { labels, datasets: [{ label: "商品数", data: counts, backgroundColor: colors, borderRadius: 3 }] },
-      options: {
-        indexAxis: "y", responsive: true, maintainAspectRatio: false,
-        plugins: {
-          title: { display: true, text: "发货地分布", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
-            callbacks: { label: ctx => ctx.parsed.x + " 件商品" }
-          }
-        },
-        scales: {
-          x: { title: { display: true, text: "商品数量", font: { size: 11 } }, beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#f0ece7" } },
-          y: { grid: { display: false } }
-        }
-      }
-    });
-  } catch(e) { console.warn(e); }
+  const canvas=$("chart-location"); if(!canvas) return;
+  const byLoc=new Map();
+  for(const p of items){const loc=String(p?.location??"").trim();if(!loc)continue;const province=loc.length>2?loc.slice(0,2):loc;byLoc.set(province,(byLoc.get(province)||0)+1);}
+  const ctx=canvas.getContext("2d");if(window._cl)window._cl.destroy();
+  if(!byLoc.size){try{window._cl=new Chart(ctx,{type:"bar",data:{labels:["暂无数据"],datasets:[{data:[0],backgroundColor:C.slate.bg,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"发货地分布",font:_chartTitleFont(),color:_titleColor()}},scales:{x:{grid:{display:false}},y:{display:false}}}});}catch(e){}return;}
+  const sorted=Array.from(byLoc.entries()).sort((a,b)=>b[1]-a[1]);
+  const labels=sorted.map(e=>e[0]),counts=sorted.map(e=>e[1]);
+  const colors=labels.map((_,i)=>_PAL[i%_PAL.length].fill+"cc");
+  try{window._cl=new Chart(ctx,{type:"bar",data:{labels,datasets:[{label:"商品数",data:counts,backgroundColor:colors,borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:(evt,els)=>{if(els.length){const i=els[0].index;_setChartFilter("location",labels[i],"发货地: "+labels[i]);}},plugins:{
+    title:{display:true,text:"发货地分布",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:6}},legend:{display:false},
+    tooltip:{..._tooltipStyle,callbacks:{label:ctx=>ctx.parsed.x+" 件商品"}}
+  },scales:{x:{title:{display:true,text:"商品数量",font:{size:10},color:_textColor()},beginAtZero:true,ticks:{precision:0,font:{size:10},color:_textColor()},grid:{color:_gridColor()}},y:{ticks:{font:{size:10},color:_textColor()},grid:{display:false}}}}});}catch(e){console.warn(e);}
 }
 
-// ====== Chart 4: 价格集中在什么范围？ ======
+/* ====== Chart 4: 品牌 TOP10 价格对比 ====== */
+function _updateChartBrand(items) {
+  const canvas=$("chart-brand"); if(!canvas) return;
+  const byBrand=new Map();
+  for(const p of items){const brand=String(p?.brand??"").trim();if(!brand)continue;const pr=Number(p?.price??NaN);if(!Number.isFinite(pr))continue;if(!byBrand.has(brand))byBrand.set(brand,[]);byBrand.get(brand).push(pr);}
+  const ctx=canvas.getContext("2d");if(window._cb)window._cb.destroy();
+  if(!byBrand.size){try{window._cb=new Chart(ctx,{type:"bar",data:{labels:["暂无数据"],datasets:[{data:[0],backgroundColor:C.slate.bg,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"品牌 TOP10 价格对比",font:_chartTitleFont(),color:_titleColor()}},scales:{x:{grid:{display:false}},y:{display:false}}}});}catch(e){}return;}
+  const sorted=Array.from(byBrand.entries()).sort((a,b)=>b[1].length-a[1].length).slice(0,10);
+  const labels=sorted.map(e=>e[0]),mins=sorted.map(e=>Math.min(...e[1])),
+    avgs=sorted.map(e=>+(e[1].reduce((a,b)=>a+b,0)/e[1].length).toFixed(2)),
+    counts=sorted.map(e=>e[1].length);
+  try{window._cb=new Chart(ctx,{type:"bar",data:{labels,datasets:[
+    {label:"最低价",data:mins,backgroundColor:C.amber.bg,borderRadius:4,barPercentage:0.6},
+    {label:"均价",data:avgs,backgroundColor:C.amber.fill,borderRadius:4,barPercentage:0.6},
+  ]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:(evt,els)=>{if(els.length){const i=els[0].index;_setChartFilter("brand",labels[i],"品牌: "+labels[i]);}},plugins:{
+    title:{display:true,text:"品牌 TOP10 价格对比",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:6}},
+    legend:{position:"bottom",labels:{boxWidth:10,padding:10,font:_chartFont(),color:_textColor()}},
+    tooltip:{..._tooltipStyle,callbacks:{label:ctx=>ctx.dataset.label+": ¥"+ctx.parsed.x.toFixed(2)}}
+  },scales:{x:{title:{display:true,text:"价格 (¥)",font:{size:10},color:_textColor()},beginAtZero:false,grid:{color:_gridColor()},ticks:{font:{size:10},color:_textColor()}},y:{grid:{display:false},ticks:{font:{size:10},color:_textColor()}}}}});}catch(e){console.warn(e);}
+}
+
+/* ====== Chart 5: 价格 vs 销量 散点图 ====== */
+function _updateChartScatter(items) {
+  const canvas=$("chart-scatter"); if(!canvas) return;
+  const platMap={taobao:"淘宝","1688":"1688"};
+  const platColor={taobao:C.blue.fill,"1688":C.amber.fill};
+  const dsMap=new Map();
+  for(const p of items){const pr=Number(p?.price??NaN),sl=Number(p?.sales??NaN);if(!Number.isFinite(pr)||!Number.isFinite(sl))continue;const plat=String(p?.platform??"other");if(!dsMap.has(plat))dsMap.set(plat,[]);dsMap.get(plat).push({x:pr,y:sl});}
+  const ctx=canvas.getContext("2d");if(window._cs)window._cs.destroy();
+  if(!dsMap.size){try{window._cs=new Chart(ctx,{type:"bar",data:{labels:["暂无数据"],datasets:[{data:[0],backgroundColor:C.slate.bg,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"价格 vs 销量",font:_chartTitleFont(),color:_titleColor()}},scales:{x:{grid:{display:false}},y:{display:false}}}});}catch(e){}return;}
+  const dsPlats=Array.from(dsMap.keys());
+  const ds=Array.from(dsMap.entries()).map(([plat,data])=>({label:platMap[plat]||plat,data,backgroundColor:(platColor[plat]||C.slate.fill)+"88",borderColor:platColor[plat]||C.slate.fill,pointRadius:4,pointHoverRadius:6}));
+  const scatterItems=items;
+  try{window._cs=new Chart(ctx,{type:"scatter",data:{datasets:ds},options:{responsive:true,maintainAspectRatio:false,onClick:(evt,els)=>{if(els.length){const el=els[0];const plat=dsPlats[el.datasetIndex];const platProds=scatterItems.filter(p=>{const pr=Number(p?.price??NaN),sl=Number(p?.sales??NaN);return String(p?.platform??"")===plat&&Number.isFinite(pr)&&Number.isFinite(sl);});const prod=platProds[el.index];if(prod)_setChartFilter("product",prod,"商品: "+String(prod?.title??"").slice(0,20));}},plugins:{
+    title:{display:true,text:"价格 vs 销量",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:6}},
+    legend:{position:"bottom",labels:{boxWidth:10,padding:10,font:_chartFont(),color:_textColor()}},
+    tooltip:{..._tooltipStyle,callbacks:{label:ctx=>"价格: ¥"+ctx.parsed.x.toFixed(2)+"  销量: "+ctx.parsed.y}}
+  },scales:{x:{title:{display:true,text:"价格 (¥)",font:{size:10},color:_textColor()},grid:{color:_gridColor()},ticks:{font:{size:10},color:_textColor()}},y:{title:{display:true,text:"销量",font:{size:10},color:_textColor()},beginAtZero:true,grid:{color:_gridColor()},ticks:{font:{size:10},color:_textColor()}}}}});}catch(e){console.warn(e);}
+}
+
+/* ====== Chart 6: 平台销量对比 ====== */
+function _updateChartPlatformSales(items) {
+  const canvas=$("chart-platform-sales"); if(!canvas) return;
+  const byPlat=new Map();
+  for(const p of items){const plat=String(p?.platform??"").trim(),sl=Number(p?.sales??NaN);if(!plat||!Number.isFinite(sl))continue;if(!byPlat.has(plat))byPlat.set(plat,[]);byPlat.get(plat).push(sl);}
+  const plats=Array.from(byPlat.keys()).sort();
+  const ctx=canvas.getContext("2d");if(window._cps)window._cps.destroy();
+  if(!plats.length){try{window._cps=new Chart(ctx,{type:"bar",data:{labels:["暂无数据"],datasets:[{data:[0],backgroundColor:C.slate.bg,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"平台销量对比",font:_chartTitleFont(),color:_titleColor()}},scales:{x:{grid:{display:false}},y:{display:false}}}});}catch(e){}return;}
+  const platMap={taobao:"淘宝","1688":"1688"};
+  const totals=plats.map(pl=>byPlat.get(pl).reduce((a,b)=>a+b,0));
+  const avgs=plats.map(pl=>+(byPlat.get(pl).reduce((a,b)=>a+b,0)/byPlat.get(pl).length).toFixed(0));
+  const maxs=plats.map(pl=>Math.max(...byPlat.get(pl)));
+  const counts=plats.map(pl=>byPlat.get(pl).length);
+  const labels=plats.map(pl=>platMap[pl]||pl);
+  const colors=plats.map((_,i)=>_PAL[i%_PAL.length]);
+  try{window._cps=new Chart(ctx,{type:"bar",data:{labels,datasets:[
+    {label:"总销量",data:totals,backgroundColor:colors[0].fill+"cc",borderRadius:4,barPercentage:0.6},
+    {label:"平均销量",data:avgs,backgroundColor:colors[0].bg2,borderRadius:4,barPercentage:0.6},
+    {label:"最高销量",data:maxs,backgroundColor:colors[0].bg,borderRadius:4,barPercentage:0.6},
+  ]},options:{responsive:true,maintainAspectRatio:false,onClick:(evt,els)=>{if(els.length){const i=els[0].index;_setChartFilter("platform",plats[i],"平台: "+labels[i]);}},plugins:{
+    title:{display:true,text:"平台销量对比",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:4}},
+    subtitle:{display:true,text:labels.map((l,i)=>l+" ("+counts[i]+"件)").join(" · "),color:_textColor(),font:{size:10},padding:{bottom:8}},
+    legend:{position:"bottom",labels:{boxWidth:10,padding:10,font:_chartFont(),color:_textColor()}},
+    tooltip:{..._tooltipStyle,callbacks:{label:ctx=>ctx.dataset.label+": "+ctx.parsed.y.toLocaleString()}}
+  },scales:{x:{grid:{display:false},ticks:{font:_chartFont(),color:_textColor()}},y:{title:{display:true,text:"销量",font:{size:10},color:_textColor()},beginAtZero:true,grid:{color:_gridColor()},ticks:{precision:0,font:{size:10},color:_textColor()}}}}});}catch(e){console.warn(e);}
+}
+
+/* ====== Chart 7: 价格分布直方图 ====== */
 function _updateChartTrend(items) {
-  const canvas = $("chart-trend");
-  if (!canvas) return;
-  const prices = items.map(p=>Number(p?.price??NaN)).filter(v=>Number.isFinite(v));
-  if (!prices.length) return;
-  const minP = Math.min(...prices), maxP = Math.max(...prices), range = maxP - minP;
-  const ctx = canvas.getContext("2d");
-  if (window._c3) window._c3.destroy();
-
-  if (range === 0) {
-    try {
-      window._c3 = new Chart(ctx, {
-        type: "bar",
-        data: { labels: ["价格"], datasets: [{ data: [prices.length], backgroundColor: "#1e3a5f", borderRadius: 3 }] },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { title: { display: true, text: "价格集中在什么范围？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } } },
-          scales: {
-            x: { grid: { display: false } },
-            y: { beginAtZero: true, title: { display: true, text: "商品数量", font: { size: 11 } }, ticks: { precision: 0 }, grid: { color: "#f0ece7" } }
-          }
-        }
-      });
-    } catch(e) { console.warn(e); }
-    return;
-  }
-
-  const _niceStep = r => { const s=r/10, m=Math.pow(10,Math.floor(Math.log10(s||1))), n=s/m; return n<=1?m:n<=2?2*m:n<=5?5*m:10*m; };
-  const step = Math.max(1, _niceStep(range));
-  const lo = Math.floor(minP / step) * step;
-  const hi = Math.ceil(maxP / step) * step;
-  const binCount = Math.max(3, Math.round((hi - lo) / step));
-  const bins = Array(binCount).fill(0);
-  const binLabels = [], binRanges = [];
-  for (let i = 0; i < binCount; i++) {
-    const bLo = lo + i * step;
-    const bHi = bLo + step;
-    binLabels.push("¥" + bLo.toFixed(0) + "~" + bHi.toFixed(0));
-    binRanges.push({ lo: bLo, hi: bHi });
-  }
-  for (const v of prices) {
-    bins[Math.min(binCount-1, Math.floor((v - lo) / step))]++;
-  }
-  try {
-    window._c3 = new Chart(ctx, {
-      type: "bar",
-      data: { labels: binLabels, datasets: [{ data: bins, backgroundColor: "#1e3a5f", borderRadius: 3 }] },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: {
-          title: { display: true, text: "价格集中在什么范围？", font: { size: 14, weight: "600" }, color: "#1a1a2e", padding: { bottom: 8 } },
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: "#1a1a2e", titleColor: "#fff", bodyColor: "#ddd",
-            callbacks: {
-              label: ctx => ctx.parsed.y + " 件商品",
-              title: items => {
-                const i = items[0].dataIndex;
-                const r = binRanges[i];
-                return "¥" + r.lo.toFixed(0) + " ~ ¥" + r.hi.toFixed(0);
-              }
-            }
-          }
-        },
-        scales: {
-          x: { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 30 } },
-          y: { beginAtZero: true, title: { display: true, text: "商品数量", font: { size: 11 } }, ticks: { precision: 0 }, grid: { color: "#f0ece7" } }
-        }
-      }
-    });
-  } catch(e) { console.warn(e); }
+  const canvas=$("chart-trend"); if(!canvas) return;
+  const prices=items.map(p=>Number(p?.price??NaN)).filter(v=>Number.isFinite(v));
+  if(!prices.length) return;
+  const minP=Math.min(...prices),maxP=Math.max(...prices),range=maxP-minP;
+  const ctx=canvas.getContext("2d");if(window._c3)window._c3.destroy();
+  if(range===0){try{window._c3=new Chart(ctx,{type:"bar",data:{labels:["价格"],datasets:[{data:[prices.length],backgroundColor:C.blue.fill,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"价格集中在什么范围？",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:6}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,title:{display:true,text:"商品数量",font:{size:10},color:_textColor()},ticks:{precision:0,font:{size:10},color:_textColor()},grid:{color:_gridColor()}}}}});}catch(e){}return;}
+  const _ns=r=>{const s=r/10,m=Math.pow(10,Math.floor(Math.log10(s||1))),n=s/m;return n<=1?m:n<=2?2*m:n<=5?5*m:10*m;};
+  const step=Math.max(1,_ns(range)),lo=Math.floor(minP/step)*step,hi=Math.ceil(maxP/step)*step;
+  const binCount=Math.max(3,Math.round((hi-lo)/step)),bins=Array(binCount).fill(0),binLabels=[];
+  for(let i=0;i<binCount;i++){const bLo=lo+i*step,bHi=bLo+step;binLabels.push("¥"+bLo.toFixed(0)+"~"+bHi.toFixed(0));}
+  for(const v of prices){bins[Math.min(binCount-1,Math.floor((v-lo)/step))]++;}
+  const binRanges=[];for(let i=0;i<binCount;i++)binRanges.push([lo+i*step,lo+(i+1)*step]);
+  try{window._c3=new Chart(ctx,{type:"bar",data:{labels:binLabels,datasets:[{data:bins,backgroundColor:C.blue.fill+"cc",borderColor:C.blue.fill,borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,onClick:(evt,els)=>{if(els.length){const i=els[0].index;_setChartFilter("priceRange",binRanges[i],"价格: "+binLabels[i]);}},plugins:{
+    title:{display:true,text:"价格集中在什么范围？",font:_chartTitleFont(),color:_titleColor(),padding:{bottom:6}},legend:{display:false},
+    tooltip:{..._tooltipStyle,callbacks:{label:ctx=>ctx.parsed.y+" 件商品"}}
+  },scales:{x:{grid:{display:false},ticks:{font:{size:9},color:_textColor(),maxRotation:30}},y:{beginAtZero:true,title:{display:true,text:"商品数量",font:{size:10},color:_textColor()},ticks:{precision:0,font:{size:10},color:_textColor()},grid:{color:_gridColor()}}}}});}catch(e){console.warn(e);}
 }
 
-function _updateAll(filtered) { _updateChartDist(filtered); _updateChartTopN(filtered); _updateChartLocation(filtered); _updateChartTrend(filtered); }
+/* ====== Update orchestration ====== */
+function _updateAll(filtered) {
+  _updateChartDist(filtered); _updateChartTopN(filtered); _updateChartLocation(filtered);
+  _updateChartBrand(filtered); _updateChartScatter(filtered); _updateChartPlatformSales(filtered);
+  _updateChartTrend(filtered);
+}
 window.pricebotOnFilterChange = _updateAll;
 
 function _update() {
+  if (allProducts.length === 0) {
+    document.querySelector(".charts").style.display = "none";
+    document.querySelector(".filters-card").style.display = "none";
+    document.querySelector(".table-wrap").style.display = "none";
+    $("empty-state").style.display = "";
+    return;
+  }
+  $("empty-state").style.display = "none";
   const filtered = _applyFilters();
   _renderTable(filtered);
   _updateAll(filtered);
 }
 
 _initPlatformOptions();
+$("chart-filter-clear")?.addEventListener("click", _clearChartFilter);
 if (recommendOnly) recommendOnly.addEventListener("change", _update);
 if (sortBy) sortBy.addEventListener("change", _update);
 _update();
